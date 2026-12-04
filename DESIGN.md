@@ -199,7 +199,7 @@ Eight Category tints (`tint-*`): Overdrive, Utility, Wah/Filter, Compressor, Pit
 
 The editor fills the viewport: a top bar, a 15rem sidebar beside a scrolling main area, and a thin footer. The sidebar holds the Preset list, the Footswitch Slots and the Preset keys. The main area holds the Signal Chain, nine equal columns of at least 6rem, above the panel for the selected stage. Panel controls wrap in a flexible row with 1rem gaps, each knob 5.5rem wide under its legend. The Tuner and Tempo take over the panel area.
 
-The landing page is one centred column of 40rem, in three zones (pitch, start, small print) parted by 1px Line dividers, with the Prerequisites list beside the keys in the start zone and a small note under Try the Demo; Help is one column of 44rem.
+The landing page is one centred column of 40rem, in three zones (pitch, start, small print) parted by 1px Line dividers, with the Prerequisites list beside the keys in the start zone and a small note under Try the Demo. Its footer follows the zones, outside `main`. Help is one column of 44rem.
 
 Spacing uses five steps: 0.25, 0.5, 0.75, 1 and 1.5rem. Regions are separated by 1px Line dividers and surface tone. Desktop only, with no mobile or tablet layout. Where the window is narrower than the editor (1148px), the landing page offers no way in and asks for a computer.
 
@@ -266,7 +266,7 @@ One chamfered key per stage in signal order, with its name, Model, and state chi
 
 ### Focus
 
-A 2px Signal outline at -4px, for keyboard focus only. On a lit key it is Signal Ink; in dropdown and menu items the offset is -2px. Around the lockup link the offset is 2px.
+A 2px Signal outline at -4px, for keyboard focus only. On a lit key it is Signal Ink; in dropdown and menu items the offset is -2px. Around a text link, the lockup link among them, the offset is 2px, so that the ring does not cross the letters; a link with a key face keeps -4px. On the landing page, a link to another site carries a drawn arrow.
 
 ## Do's and Don'ts
 

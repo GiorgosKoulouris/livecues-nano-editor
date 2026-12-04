@@ -1,8 +1,12 @@
 /* A 40rem column, plus the padding. */
-.landing {
+.landing,
+.zones {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.landing {
   max-width: 42rem;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
@@ -99,6 +103,25 @@
 
 .keyLink {
   text-decoration: none;
+}
+
+/* A key's face keeps the ring inside, unlike a text link. */
+.keyLink:focus-visible {
+  outline-offset: -4px;
+}
+
+/* So that the arrow stays with the name. */
+.external {
+  white-space: nowrap;
+}
+
+/* The arrow out of a link to another site. */
+.away {
+  width: 0.7em;
+  height: 0.7em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
 }
 
 .warning {

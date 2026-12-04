@@ -4,8 +4,3 @@
   color: inherit;
   text-decoration: none;
 }
-
-/* Outside the lockup, where the ring does not cross the letters. */
-.home:focus-visible {
-  outline-offset: 2px;
-}

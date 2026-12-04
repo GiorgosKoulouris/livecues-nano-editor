@@ -4,24 +4,6 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-### Added
-
-- The landing page lists the Prerequisites for connecting, notes under Try the Demo that no pedal is needed, and links to Help.
-- Ctrl+click or Cmd+click sets a knob back to the saved value of the Loaded Preset.
-- The LiveCues NanoEditor lockup on Help, the editor and the Demo leads to the landing page. With a Nano Cortex connected or connecting, it asks first.
-
-### Changed
-
-- The backup reminder on the landing page comes before the keys and shows only where you can connect. The note on Experimental Actions is shorter, sits lower and links to Help.
-- Experimental Actions are described as in beta, still under development, on the landing page, when you turn them on and in Help.
-- The landing page says what the editor does and is divided into three zones.
-- On a screen too narrow for the editor (under 1148px), the landing page asks you to open it on a computer and shows its address, with no way into a clipped editor. The unsupported browser message now stands out as a notice.
-
-### Fixed
-
-- A Save or Delete now waits until the settings for its Snapshot have been read, however long that takes. If some could not be read, it names them and asks first, and the Snapshots list and a restore say what the Snapshot lacks.
-- An FX Block whose settings could not be read in one Preset is given its full retries again in the next Preset loaded.
-
 ## [0.0.0] - 2026-12-04
 
 ### Added
@@ -57,3 +39,21 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - The version in the footer of every page.
 - Install the editor as an app, with its own icon, and use the site with no network once it has loaded.
 - An "Update ready" chip with a Reload key when a new release has downloaded; nothing reloads by itself, and a connected pedal is confirmed first.
+- The landing page lists the Prerequisites for connecting, notes under Try the Demo that no pedal is needed, and links to Help.
+- The landing page's footer links to the source code, the licence and the issue tracker.
+- Ctrl+click or Cmd+click sets a knob back to the saved value of the Loaded Preset.
+- Clicking LiveCues NanoEditor on Help, the editor or the Demo leads to the landing page. With a Nano Cortex connected or connecting, it asks first.
+
+### Changed
+
+- The backup reminder on the landing page comes before the keys and shows only where you can connect. The note on Experimental Actions is shorter, sits lower and links to Help.
+- Experimental Actions are described as in beta, still under development, on the landing page, when you turn them on and in Help.
+- The landing page says what the editor does, and sets apart that description, the ways to start and the small print.
+- The credits on the landing page say what was contributed. Its links to other sites say that they open a new tab, and the third-party notices open in the same tab.
+- On a screen too narrow for the editor (under 1148px), the landing page asks you to open it on a computer and shows its address, with no way into a clipped editor. The unsupported browser message now stands out as a notice.
+
+### Fixed
+
+- The focus ring of a text link goes around it, no longer through its text.
+- A Save or Delete now waits until the settings for its Snapshot have been read, however long that takes. If some could not be read, it names them and asks first, and the Snapshots list and a restore say what the Snapshot lacks.
+- An FX Block whose settings could not be read in one Preset is given its full retries again in the next Preset loaded.

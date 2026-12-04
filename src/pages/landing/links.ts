@@ -8,6 +8,14 @@ export const CREDITS: NamedLink[] = [
   { name: 'landing.credit.ajs', href: 'https://github.com/AJs-Creations/nano-cortex-editor' },
 ];
 
+const REPOSITORY = 'https://github.com/GiorgosKoulouris/livecues-nano-editor';
+
+export const PROJECT_LINKS: NamedLink[] = [
+  { name: 'landing.source', href: REPOSITORY },
+  { name: 'landing.licence', href: `${REPOSITORY}/blob/main/LICENSE` },
+  { name: 'landing.issues', href: `${REPOSITORY}/issues` },
+];
+
 export const OTHER_APPS: NamedLink[] = [
   {
     name: 'landing.app.videoCues',

@@ -1,9 +1,5 @@
-# Agent skills, restored from skills-lock.json
-.claude/skills/
-# Personal Claude Code settings
-.claude/settings.local.json
-# Agent worktrees
-.claude/worktrees/
+# Claude Code: settings, agents, worktrees, and skills (restored from skills-lock.json)
+.claude/
 
 # Local issue tracker
 .scratch/

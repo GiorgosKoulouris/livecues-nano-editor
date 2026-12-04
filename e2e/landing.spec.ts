@@ -138,6 +138,23 @@ test('serves the third-party notices it links to', async ({ page, request }) => 
   expect(await response.text()).toContain('# Third-party notices');
 });
 
+test('rings text links outside their letters, and keys inside their face', async ({ page }) => {
+  await stubBluetooth(page, true);
+  await page.goto('./');
+  const offset = async (name: string) => {
+    // Focus by keyboard, which is what draws the ring.
+    const target = link(page, name);
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      if (await target.evaluate((el) => el === document.activeElement)) break;
+    }
+    await expect(target).toBeFocused();
+    return target.evaluate((el) => getComputedStyle(el).outlineOffset);
+  };
+  expect(await offset('Open Editor')).toBe('-4px');
+  expect(await offset('About Experimental Actions')).toBe('2px');
+});
+
 test('makes no external request until a link is clicked', async ({ page, context, baseURL }) => {
   const origin = new URL(baseURL!).origin;
   const external: string[] = [];
@@ -151,13 +168,14 @@ test('makes no external request until a link is clicked', async ({ page, context
   );
 
   await page.goto('./');
-  await link(page, 'LightCues').hover();
+  const lightCues = link(page, 'LightCues (opens in a new tab)');
+  await lightCues.hover();
   await page.waitForLoadState('networkidle');
   expect(external).toEqual([]);
 
-  const href = await link(page, 'LightCues').getAttribute('href');
+  const href = await lightCues.getAttribute('href');
   const opened = page.waitForEvent('popup');
-  await link(page, 'LightCues').click();
+  await lightCues.click();
   await expect(await opened).toHaveTitle('Elsewhere');
   expect(external).toEqual([href]);
 });

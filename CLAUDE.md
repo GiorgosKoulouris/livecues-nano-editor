@@ -13,7 +13,7 @@ Ask the user every question through the `AskUserQuestion` tool: clarifying quest
 
 ### Issue tracker
 
-Issues live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Issues live as local markdown files under `.scratch/<feature>/`, which is gitignored: edit them on disk and leave them out of `git add`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

@@ -114,20 +114,54 @@ describe('LandingPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('links to the credited projects, their notices and the other LiveCues apps', () => {
+  const external = (name: string) => link(`${name} (opens in a new tab)`);
+
+  it('says what the credited people contributed', () => {
     render(<LandingPage situation="ready" />);
-    expect(link('choldy')).toHaveAttribute(
+    expect(external('choldy').closest('p')).toHaveTextContent(
+      /^The Bluetooth protocol comes from community work by choldy.*, DrD85.* and AJs-Creations.*\.$/,
+    );
+    expect(external('choldy')).toHaveAttribute(
       'href',
       'https://github.com/choldy/nano-cortex-web-editor',
     );
-    expect(link('DrD85')).toHaveAttribute('href', 'https://github.com/DrD85/nano-cortex-editor');
-    expect(link('AJs-Creations')).toHaveAttribute(
+    expect(external('DrD85')).toHaveAttribute(
+      'href',
+      'https://github.com/DrD85/nano-cortex-editor',
+    );
+    expect(external('AJs-Creations')).toHaveAttribute(
       'href',
       'https://github.com/AJs-Creations/nano-cortex-editor',
     );
+  });
+
+  it('leads to the source, the licence and the issues from a footer outside main', () => {
+    render(<LandingPage situation="ready" />);
+    const footer = screen.getByRole('contentinfo');
+    expect(screen.getByRole('main')).not.toContainElement(footer);
+    const repository = 'https://github.com/GiorgosKoulouris/livecues-nano-editor';
+    for (const [name, href] of [
+      ['Source code', repository],
+      ['MIT licence', `${repository}/blob/main/LICENSE`],
+      ['Report an issue', `${repository}/issues`],
+    ] as const) {
+      expect(external(name)).toHaveAttribute('href', href);
+      expect(footer).toContainElement(external(name));
+    }
+  });
+
+  it('opens other sites in a new tab and says so, and keeps its own in this one', () => {
+    render(<LandingPage situation="ready" />);
+    for (const anchor of screen.getAllByRole('link')) {
+      const away = anchor.getAttribute('href')!.startsWith('https://');
+      expect(anchor.getAttribute('target')).toBe(away ? '_blank' : null);
+      expect(/\(opens in a new tab\)$/.test(anchor.textContent)).toBe(away);
+      // The drawn mark for those who see the page.
+      expect(anchor.querySelector('svg') !== null).toBe(away);
+    }
     expect(link('Third-party notices')).toHaveAttribute('href', '/THIRD_PARTY_NOTICES.md');
     for (const app of ['VideoCues', 'ReaperRemote', 'LightCues']) {
-      expect(link(app).getAttribute('href')).toMatch(/^https:\/\//);
+      expect(external(app).getAttribute('href')).toMatch(/^https:\/\//);
     }
   });
 });

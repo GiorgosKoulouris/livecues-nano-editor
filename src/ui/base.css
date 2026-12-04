@@ -84,6 +84,11 @@ body {
   outline-offset: -4px;
 }
 
+/* Outside a text link, where the ring does not cross the letters. */
+a:focus-visible {
+  outline-offset: 2px;
+}
+
 /* For screen readers only. */
 .visually-hidden {
   position: absolute;
