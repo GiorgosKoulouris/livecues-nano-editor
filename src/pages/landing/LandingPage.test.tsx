@@ -11,6 +11,12 @@ describe('LandingPage', () => {
     expect(link('Try the Demo')).toHaveAttribute('href', '/editor/?demo');
   });
 
+  it('has a lockup that is not a link', () => {
+    render(<LandingPage situation="ready" />);
+    expect(screen.getByRole('heading', { name: 'LiveCues NanoEditor' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'LiveCues NanoEditor' })).not.toBeInTheDocument();
+  });
+
   it('says what the editor does', () => {
     render(<LandingPage situation="ready" />);
     expect(

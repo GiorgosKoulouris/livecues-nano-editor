@@ -19,7 +19,7 @@ function open(options: DemoOptions & { demo?: boolean; supported?: boolean } = {
   return { pedal, session, onTryDemo, user: userEvent.setup() };
 }
 
-async function connected(options?: DemoOptions) {
+async function connected(options?: Parameters<typeof open>[0]) {
   const editor = open(options);
   await editor.user.click(screen.getByRole('button', { name: 'Connect' }));
   await screen.findByRole('button', { name: /01 Glass Clean/ });
@@ -51,6 +51,84 @@ describe('Connect screen', () => {
     expect(screen.getByRole('button', { name: 'Try the Demo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
   });
+});
+
+describe('the way home', () => {
+  const lockup = () => screen.getByRole('link', { name: 'LiveCues NanoEditor' });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Clicks the lockup, and says whether the browser was left to follow the link. */
+  function follow(init?: MouseEventInit) {
+    let followed = false;
+    const record = (event: Event) => {
+      followed = !event.defaultPrevented;
+      event.preventDefault(); // jsdom cannot navigate.
+    };
+    window.addEventListener('click', record, { once: true });
+    fireEvent.click(lockup(), init);
+    return followed;
+  }
+
+  function stubAssign() {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    return assign;
+  }
+
+  it.each([
+    ['on the Connect screen', () => open({ demo: false })],
+    ['in the Demo, Connect screen included', () => open()],
+    ['in the connected Demo', () => connected()],
+  ])('goes straight home %s', async (_name, arrive) => {
+    await arrive();
+    expect(lockup()).toHaveAttribute('href', '/');
+    expect(lockup()).not.toHaveAttribute('target');
+    expect(follow()).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks first with a pedal connected, and Cancel keeps the page and the connection', async () => {
+    const { user, session } = await connected({ demo: false });
+    const assign = stubAssign();
+    expect(follow()).toBe(false);
+    const dialog = screen.getByRole('dialog', { name: 'Leave the editor?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Leaving disconnects your Nano Cortex. Unsaved Changes stay on the pedal.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(session.store.getState().connection).toBe('connected');
+    expect(assign).not.toHaveBeenCalled();
+
+    follow();
+    await user.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(assign).toHaveBeenCalledWith('/');
+  });
+
+  it('asks first while a pedal is connecting', () => {
+    const { session } = open({ demo: false });
+    act(() => void session.connect());
+    expect(session.store.getState().connection).toBe('connecting');
+    expect(follow()).toBe(false);
+    expect(screen.getByRole('dialog', { name: 'Leave the editor?' })).toBeInTheDocument();
+  });
+
+  it('drops the question if the pedal goes away', async () => {
+    const { session } = await connected({ demo: false });
+    follow();
+    act(() => session.disconnect());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(follow()).toBe(true);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey'])(
+    'leaves a %s click, which keeps this page, to the browser',
+    async (modifier) => {
+      await connected({ demo: false });
+      expect(follow({ [modifier]: true })).toBe(true);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('connected editor', () => {

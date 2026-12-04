@@ -2,9 +2,9 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import type { EditorState } from '../../session';
 import { t } from '../../strings';
 import { Key } from '../../ui/Key';
-import { Lockup } from '../../ui/Lockup';
 import { StateChip } from '../../ui/StateChip';
 import type { HelpAnchor } from '../help/anchors';
+import { HomeLink } from '../HomeLink';
 import { UpdateNotice } from '../UpdateNotice';
 import styles from './Editor.module.css';
 import { HelpLink } from './HelpLink';
@@ -52,10 +52,11 @@ export function TopBar(props: TopBarProps) {
     helpAnchor,
   } = props;
   const experimentalSwitch = useExperimentalSwitch();
+  const pedalConnected = !demo && state.connection !== 'disconnected';
   return (
     <header className={styles.topBar}>
       <h1 className="visually-hidden">{t('editor.heading')}</h1>
-      <Lockup />
+      <HomeLink pedalConnected={pedalConnected} />
       <Key
         aria-pressed={state.tuner.on}
         disabled={state.connection !== 'connected'}
@@ -70,7 +71,7 @@ export function TopBar(props: TopBarProps) {
         <span role="status">
           {notice && <StateChip shape="triangle" tone="amber" word={notice} />}
         </span>
-        <UpdateNotice pedalConnected={!demo && state.connection !== 'disconnected'} />
+        <UpdateNotice pedalConnected={pedalConnected} />
         {demo && <StateChip shape="square" tone="amber" word={t('chip.demo')} />}
         {state.support === 'untested' && (
           <StateChip shape="triangle" tone="amber" word={t('chip.untested')} />

@@ -401,3 +401,9 @@ test('opens the Tempo panel with the Metronome and closes it with Esc', async ({
   await page.keyboard.press('Escape');
   await expect(page.getByRole('slider', { name: 'Gain' })).toBeVisible();
 });
+
+test('goes home from the lockup of the Demo without asking', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('link', { name: 'LiveCues NanoEditor' }).click();
+  await expect(page.getByRole('link', { name: 'Try the Demo' })).toBeVisible();
+});

@@ -26,8 +26,11 @@ afterEach(() => sessions.splice(0).forEach((session) => session.disconnect()));
 export async function open(
   stage: 'Gate' | 'Capture' | 'Amp' | 'Cab/IR' | `${'Pre' | 'Post'} FX ${number}`,
   options?: DemoOptions,
+  /** What happens to the pedal before the editor connects to it. */
+  before?: (pedal: DemoDevice) => void,
 ) {
   const pedal = new DemoDevice(options);
+  before?.(pedal);
   const write = vi.spyOn(pedal, 'write');
   const session = new Session(pedal);
   sessions.push(session);

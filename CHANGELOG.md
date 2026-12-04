@@ -7,6 +7,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 ### Added
 
 - The landing page lists the Prerequisites for connecting, notes under Try the Demo that no pedal is needed, and links to Help.
+- Ctrl+click or Cmd+click sets a knob back to the saved value of the Loaded Preset.
+- The LiveCues NanoEditor lockup on Help, the editor and the Demo leads to the landing page. With a Nano Cortex connected or connecting, it asks first.
 
 ### Changed
 

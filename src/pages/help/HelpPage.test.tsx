@@ -33,6 +33,13 @@ describe('help page', () => {
     }
   });
 
+  it('leads home from the lockup, in the same tab', () => {
+    render(<HelpPage />);
+    const home = screen.getByRole('link', { name: 'LiveCues NanoEditor' });
+    expect(home).toHaveAttribute('href', '/');
+    expect(home).not.toHaveAttribute('target');
+  });
+
   it('says Experimental Actions are in beta, with the risk and the backup advice', () => {
     const { container } = render(<HelpPage />);
     const section = container.querySelector('#experimental');

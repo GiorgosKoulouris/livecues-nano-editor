@@ -234,7 +234,7 @@ Tactile and unadorned: 2.25rem minimum height, 1rem side padding, chamfered, upp
 
 ### Knobs
 
-The only control for continuous values. A 270 degree track in Display with a 1px Edge, a 4px value arc and a 2px pointer in Legend, both Signal while dragged. The legend sits above, the mono value and unit below. Bipolar values draw the arc from zero. Drag vertically (Shift for fine), use the wheel or arrow, Page and Home/End keys, or double-click to type.
+The only control for continuous values. A 270 degree track in Display with a 1px Edge, a 4px value arc and a 2px pointer in Legend, both Signal while dragged. The legend sits above, the mono value and unit below. Bipolar values draw the arc from zero. Drag vertically (Shift for fine), use the wheel or arrow, Page and Home/End keys, double-click to type, or Ctrl+click (Cmd+click) to go back to the saved value.
 
 ### State Chips
 
@@ -258,7 +258,7 @@ Centred on Chassis with a 1px Edge, 28rem wide (56rem when wide), 1.5rem padding
 
 ### Navigation
 
-The top bar holds the lockup, the Tuner and Tempo keys, state chips, Help and a menu. Links are underlined Legend. Preset rows are full-width: mono slot number, then name; the current row has Active Wash and a 3px Signal left line.
+The top bar holds the lockup, the Tuner and Tempo keys, state chips, Help and a menu. Links are underlined Legend; the lockup that leads home from the editor and Help is not underlined. Preset rows are full-width: mono slot number, then name; the current row has Active Wash and a 3px Signal left line.
 
 ### Signal Chain
 
@@ -266,7 +266,7 @@ One chamfered key per stage in signal order, with its name, Model, and state chi
 
 ### Focus
 
-A 2px Signal outline at -4px, for keyboard focus only. On a lit key it is Signal Ink; in dropdown and menu items the offset is -2px.
+A 2px Signal outline at -4px, for keyboard focus only. On a lit key it is Signal Ink; in dropdown and menu items the offset is -2px. Around the lockup link the offset is 2px.
 
 ## Do's and Don'ts
 

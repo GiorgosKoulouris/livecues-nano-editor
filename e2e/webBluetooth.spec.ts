@@ -103,3 +103,16 @@ test('shows a lost link, drops the waiting writes and reconnects', async ({
   // Neither the stalled write nor the one waiting behind it ever reached the pedal.
   await expect(bass).toHaveAttribute('aria-valuetext', bassBefore!);
 });
+
+test('asks before the lockup leaves a connected pedal', async ({ connectedEditor: page }) => {
+  const lockup = page.getByRole('link', { name: 'LiveCues NanoEditor' });
+  const dialog = page.getByRole('dialog', { name: 'Leave the editor?' });
+  await lockup.click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/editor\/$/);
+  await expect(page.getByText(/^Connected/)).toBeVisible();
+
+  await lockup.click();
+  await dialog.getByRole('button', { name: 'Leave' }).click();
+  await expect(page.getByRole('link', { name: 'Open Editor' })).toBeVisible();
+});

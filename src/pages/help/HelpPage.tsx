@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { t, type StringKey } from '../../strings';
-import { Lockup } from '../../ui/Lockup';
+import { HomeLink } from '../HomeLink';
 import { UpdateNotice } from '../UpdateNotice';
 import { Version } from '../Version';
 import { HELP_ANCHORS, type HelpAnchor } from './anchors';
@@ -43,6 +43,7 @@ const SECTIONS: Record<HelpAnchor, Section> = {
       [
         'help.knobs.drag',
         'help.knobs.wheel',
+        'help.knobs.reset',
         'help.knobs.type',
         'help.knobs.arrows',
         'help.knobs.pages',
@@ -179,7 +180,7 @@ export function HelpPage() {
       <title>{t('help.title')}</title>
       <UpdateNotice corner />
       <header className={styles.header}>
-        <Lockup />
+        <HomeLink />
         <h1>{t('help.heading')}</h1>
       </header>
       <nav aria-label={t('help.index')}>

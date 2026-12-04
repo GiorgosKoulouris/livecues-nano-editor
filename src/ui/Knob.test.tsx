@@ -213,6 +213,43 @@ describe('Knob', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it.each(['ctrlKey', 'metaKey'])('resets with a %s click, and starts no drag', (modifier) => {
+    const { knob, onChange, onCommit } = setup({ resetValue: () => 30 });
+    fireEvent.pointerDown(knob, { button: 0, pointerId: 1, clientY: 300, [modifier]: true });
+    expect(knob).not.toHaveAttribute('data-dragging');
+    fireEvent.pointerMove(knob, { pointerId: 1, clientY: 200 });
+    fireEvent.pointerUp(knob, { pointerId: 1 });
+    expect(knob).toHaveAttribute('aria-valuenow', '30');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(30);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(30, 'step');
+  });
+
+  it.each<[string, Props]>([
+    ['it has nothing to reset to', {}],
+    ['the value to reset to is unknown', { resetValue: () => null }],
+    ['it is disabled', { resetValue: () => 30, disabled: true }],
+  ])('does nothing on a Ctrl+click when %s', (_, props) => {
+    const { knob, onChange, onCommit } = setup(props);
+    fireEvent.pointerDown(knob, { button: 0, pointerId: 1, clientY: 300, ctrlKey: true });
+    expect(knob).not.toHaveAttribute('data-dragging');
+    fireEvent.pointerMove(knob, { pointerId: 1, clientY: 200 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('keeps the context menu shut on a Ctrl+click only', () => {
+    const { knob } = setup();
+    // `false`: the default was prevented.
+    expect(fireEvent.contextMenu(knob, { ctrlKey: true })).toBe(false);
+    expect(fireEvent.contextMenu(knob)).toBe(true);
+  });
+
+  it('opens no field on a double Ctrl+click', () => {
+    const { knob } = setup();
+    fireEvent.doubleClick(knob, { ctrlKey: true });
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('draws its arc from the start of the travel, or from zero when bipolar', () => {
     const arc = (props: Props) => {
       const { container, unmount } = setup(props);

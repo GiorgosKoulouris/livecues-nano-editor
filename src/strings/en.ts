@@ -31,6 +31,11 @@ export const en = {
   'update.confirm.title': 'Reload to update?',
   'update.confirm.description':
     'Reloading disconnects your Nano Cortex. Unsaved changes stay on the pedal.',
+  'home.confirm.title': 'Leave the editor?',
+  'home.confirm.description':
+    'Leaving disconnects your Nano Cortex. Unsaved Changes stay on the pedal.',
+  'home.confirm.cancel': 'Cancel',
+  'home.confirm.leave': 'Leave',
   'app.tagline': 'An unofficial editor for the Neural DSP Nano Cortex',
   'landing.title': 'LiveCues NanoEditor',
   'landing.pitch':
@@ -363,6 +368,7 @@ export const en = {
   'help.knobs.title': 'Knob controls',
   'help.knobs.drag': 'Drag up or down to turn a knob. Hold Shift for fine steps.',
   'help.knobs.wheel': 'Turn the mouse wheel over a knob to step it.',
+  'help.knobs.reset': 'Ctrl+click or Cmd+click sets a knob back to the saved value.',
   'help.knobs.type':
     'Double-click a knob, or press Enter on it, to type an exact value. Enter applies it and Esc cancels.',
   'help.knobs.arrows': 'Arrow keys step.',

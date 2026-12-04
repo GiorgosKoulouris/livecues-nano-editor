@@ -1,5 +1,13 @@
 // The flat knob of spec §5 and ADR 0001: the only control for continuous parameters.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import styles from './Knob.module.css';
 import {
   bigStep,
@@ -24,6 +32,11 @@ type KnobProps = KnobScale & {
   /** Draws the value arc from zero in display units, wherever that sits on the travel. */
   bipolar?: boolean;
   disabled?: boolean;
+  /**
+   * What Ctrl+click or Cmd+click sets the knob to, asked at the click; `null` while
+   * there is nothing to go back to.
+   */
+  resetValue?: () => number | null;
   /** Every new value, continuously while dragging. */
   onChange: (value: number) => void;
   /** The end of a change: a released drag, or one key, wheel step or typed value. */
@@ -39,6 +52,9 @@ const WHEEL_STEP = 50;
 const SIZE = 64;
 const CENTRE = SIZE / 2;
 const SWEEP = 270;
+
+/** Ctrl or Cmd turns a click into a reset. */
+const asksReset = (event: MouseEvent) => event.ctrlKey || event.metaKey;
 
 /** The point at a radius and an angle, in degrees clockwise from the top. */
 function point(radius: number, angle: number): string {
@@ -75,6 +91,7 @@ export function Knob({
   format,
   bipolar,
   disabled,
+  resetValue,
   onChange,
   onCommit,
 }: KnobProps) {
@@ -146,6 +163,12 @@ export function Knob({
 
   const handlePointerDown = (event: PointerEvent) => {
     if (disabled || event.button !== 0) return;
+    // A reset, and never a drag, whether or not there is a value for it.
+    if (asksReset(event)) {
+      const stored = resetValue?.() ?? null;
+      if (stored !== null) set(stored);
+      return;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       y: event.clientY,
@@ -185,8 +208,9 @@ export function Knob({
     dial.current?.focus();
   };
 
-  const openField = () => {
-    if (!disabled) setEditing(true);
+  const openField = (event: MouseEvent) => {
+    // Two resets in a row are no double-click.
+    if (!disabled && !asksReset(event)) setEditing(true);
   };
 
   const position = valueToPosition(value, scale);
@@ -217,6 +241,10 @@ export function Knob({
         onPointerUp={endDrag}
         onLostPointerCapture={endDrag}
         onDoubleClick={openField}
+        // Ctrl+click on macOS asks for the context menu too.
+        onContextMenu={(event) => {
+          if (event.ctrlKey) event.preventDefault();
+        }}
       >
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
           <path className={styles.track} d={TRACK} />

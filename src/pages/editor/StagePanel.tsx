@@ -9,7 +9,7 @@ import {
   type CabSettings,
   type Library,
 } from '../../codec';
-import type { Action, LivePreset } from '../../session';
+import type { Action, LivePreset, PresetSettings } from '../../session';
 import { t } from '../../strings';
 import { Dropdown } from '../../ui/Dropdown';
 import { Key } from '../../ui/Key';
@@ -22,6 +22,8 @@ import { stageName, type StageId } from './stages';
 export type PanelProps = {
   preset: LivePreset;
   disabled: boolean;
+  /** The Stored Settings of the Loaded Preset as they are now; `null` if unknown. */
+  storedSettings: () => PresetSettings | null;
   onEdit: (action: Action) => void;
 };
 
@@ -78,7 +80,7 @@ export function StagePanel({
   }
 }
 
-function GatePanel({ preset, disabled, onEdit }: PanelProps) {
+function GatePanel({ preset, disabled, storedSettings, onEdit }: PanelProps) {
   const { enabled, reduction } = preset.gate;
 
   const toggle = () => onEdit({ type: 'setGateEnabled', on: !enabled });
@@ -107,6 +109,7 @@ function GatePanel({ preset, disabled, onEdit }: PanelProps) {
           reduction === null ? t('unit.none') : t('unit.percent', { value: String(v) })
         }
         disabled={disabled}
+        resetValue={() => storedSettings()?.gate.reduction ?? null}
         onChange={reduce}
       />
     </div>
@@ -128,7 +131,15 @@ type CapturePanelProps = PanelProps & {
   lastSlot: number;
 };
 
-function CapturePanel({ preset, library, slots, lastSlot, disabled, onEdit }: CapturePanelProps) {
+function CapturePanel({
+  preset,
+  library,
+  slots,
+  lastSlot,
+  disabled,
+  storedSettings,
+  onEdit,
+}: CapturePanelProps) {
   const { slot, name, volumeDb } = preset.capture;
   const bypassed = slot === null;
 
@@ -181,6 +192,12 @@ function CapturePanel({ preset, library, slots, lastSlot, disabled, onEdit }: Ca
         bipolar
         format={(v) => t('unit.db', { value: v.toFixed(1) })}
         disabled={disabled}
+        resetValue={() => {
+          const db = storedSettings()?.capture.volumeDb;
+          // Stored Settings are rounded: the pedal's own value tells whether they differ.
+          if (db === undefined || captureDbToRaw(db) === captureDbToRaw(volumeDb)) return null;
+          return shownDb(db);
+        }}
         onChange={turn}
       />
       {loading && (
@@ -214,22 +231,38 @@ type CabKnobProps = {
   step: number;
   unit: 'unit.db' | 'unit.hz';
   disabled: boolean;
+  /** `null` while there is no stored value for it. */
+  storedValue: () => number | null;
   onChange: (value: number) => void;
 };
 
-function CabKnob({ label, value, range, step, unit, disabled, onChange }: CabKnobProps) {
+function CabKnob({
+  label,
+  value,
+  range,
+  step,
+  unit,
+  disabled,
+  storedValue,
+  onChange,
+}: CabKnobProps) {
   // Read back through the pedal's curve, a value comes a hair off the step.
   const decimals = step < 1 ? 1 : 0;
+  const onGrid = (raw: number) => Number(raw.toFixed(decimals));
   return (
     <Knob
       label={label}
-      value={value === null ? range.min : Number(value.toFixed(decimals))}
+      value={value === null ? range.min : onGrid(value)}
       min={range.min}
       max={range.max}
       step={step}
       bipolar={unit === 'unit.db'}
       format={(v) => (value === null ? t('unit.none') : t(unit, { value: v.toFixed(decimals) }))}
       disabled={disabled || value === null}
+      resetValue={() => {
+        const stored = storedValue();
+        return stored === null ? null : onGrid(stored);
+      }}
       onChange={onChange}
     />
   );
@@ -242,8 +275,24 @@ type CabPanelProps = PanelProps & {
   lastSlot: number;
 };
 
-function CabPanel({ preset, library, slots, settings, lastSlot, disabled, onEdit }: CabPanelProps) {
+function CabPanel({
+  preset,
+  library,
+  slots,
+  settings,
+  lastSlot,
+  disabled,
+  storedSettings,
+  onEdit,
+}: CabPanelProps) {
   const { slot, name } = preset.cabIr;
+  /** Stored values are those of one Cab Slot: none apply once another is in use. */
+  const storedCabValue = (key: 'level' | 'highPass' | 'lowPass') => () => {
+    const held = storedSettings()?.cabIr;
+    // Straight from the Library, only the name tells one Cab/IR from another.
+    const same = held?.slot === slot && (typeof slot === 'number' || held.name === name);
+    return same ? held[key] : null;
+  };
   const bypassed = slot === null;
   const shown = bypassed ? null : settings;
   // Only a factory cab has them; a user IR has no mic.
@@ -310,6 +359,7 @@ function CabPanel({ preset, library, slots, settings, lastSlot, disabled, onEdit
         step={0.1}
         unit="unit.db"
         disabled={disabled}
+        storedValue={storedCabValue('level')}
         onChange={(db) => onEdit({ type: 'setCabLevel', db })}
       />
       <CabKnob
@@ -319,6 +369,7 @@ function CabPanel({ preset, library, slots, settings, lastSlot, disabled, onEdit
         step={1}
         unit="unit.hz"
         disabled={disabled}
+        storedValue={storedCabValue('highPass')}
         onChange={(hz) => onEdit({ type: 'setCabHighPass', hz })}
       />
       <CabKnob
@@ -328,6 +379,7 @@ function CabPanel({ preset, library, slots, settings, lastSlot, disabled, onEdit
         step={1}
         unit="unit.hz"
         disabled={disabled}
+        storedValue={storedCabValue('lowPass')}
         onChange={(hz) => onEdit({ type: 'setCabLowPass', hz })}
       />
       {loading && (
@@ -353,7 +405,7 @@ const AMP_SCALE = {
   fromDisplay: (shown: number) => shown * 25.5,
 };
 
-function AmpPanel({ preset, disabled, onEdit }: PanelProps) {
+function AmpPanel({ preset, disabled, storedSettings, onEdit }: PanelProps) {
   return (
     <div className={styles.controls}>
       {AMP_ORDER.map((knob) => (
@@ -367,6 +419,7 @@ function AmpPanel({ preset, disabled, onEdit }: PanelProps) {
           mapping={AMP_SCALE}
           format={(v) => v.toFixed(1)}
           disabled={disabled}
+          resetValue={() => storedSettings()?.amp[knob] ?? null}
           onChange={(raw) => onEdit({ type: 'setAmpKnob', knob, raw })}
         />
       ))}

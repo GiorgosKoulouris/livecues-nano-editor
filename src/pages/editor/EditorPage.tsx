@@ -120,6 +120,7 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
                     lastCabSlot={lastCabSlot}
                     // An edit made now would land on the Preset that is on its way.
                     disabled={state.loadingPreset !== null}
+                    storedSettings={() => session.storedSettings(loadedPreset.index)}
                     onEdit={(action) => session.perform(action)}
                   />
                 </section>
