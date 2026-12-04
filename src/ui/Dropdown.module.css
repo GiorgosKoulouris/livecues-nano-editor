@@ -1,0 +1,36 @@
+.trigger {
+  justify-content: space-between;
+  min-width: 10rem;
+}
+
+.content {
+  z-index: 20;
+  min-width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+  border: 1px solid var(--edge);
+  background: var(--bar);
+  color: var(--legend);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+
+.item[data-highlighted] {
+  background: var(--key-hover);
+}
+
+.item[data-state='checked'] {
+  text-decoration: underline 3px var(--signal);
+  text-underline-offset: 0.35em;
+}
+
+/* The highlight already marks the focused item; the ring shows it is the keyboard's. */
+.item:focus-visible {
+  outline-offset: -2px;
+}

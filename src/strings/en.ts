@@ -1,5 +1,16 @@
 /** Every user-facing string. A translation would add a sibling of this file. */
 export const en = {
+  'lockup.family': 'LiveCues',
+  'lockup.product': 'NanoEditor',
+  'key.experimental': 'EXP',
+  'category.overdrive': 'Overdrive',
+  'category.utility': 'Utility',
+  'category.wah': 'Wah/Filter',
+  'category.compressor': 'Compressor',
+  'category.pitch': 'Pitch',
+  'category.eq': 'EQ',
+  'category.modulation': 'Modulation',
+  'category.delayReverb': 'Delay/Reverb',
   'app.name': 'LiveCues NanoEditor',
   'app.tagline': 'An unofficial editor for the Neural DSP Nano Cortex',
   'landing.title': 'LiveCues NanoEditor',

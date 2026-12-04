@@ -1,0 +1,76 @@
+.knob {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 5.5rem;
+  user-select: none;
+}
+
+.knob[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.dial {
+  display: flex;
+  padding: var(--space-1);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.dial[aria-disabled='true'] {
+  cursor: default;
+}
+
+.track {
+  fill: var(--display);
+  stroke: var(--edge);
+  stroke-width: 1px;
+}
+
+.arc,
+.pointer {
+  fill: none;
+  stroke: var(--legend);
+}
+
+.arc {
+  stroke-width: 4px;
+}
+
+.pointer {
+  stroke-width: 2px;
+}
+
+.dial[data-dragging] :is(.arc, .pointer) {
+  stroke: var(--signal);
+}
+
+.value,
+.field {
+  height: 1.25rem;
+  font-size: var(--text-body);
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.field {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--display);
+  color: var(--legend);
+  text-align: center;
+  user-select: text;
+}
+
+.field::selection {
+  background: var(--legend);
+  color: var(--chassis);
+}
+
+/* Inside the field, so the ring does not cover the digits. */
+.field:focus-visible {
+  outline-width: 1px;
+  outline-offset: 0;
+}

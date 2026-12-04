@@ -1,0 +1,91 @@
+/*
+ * Silkscreen Desk tokens (spec §5). Hex colours live in this file only.
+ */
+:root {
+  /* Surfaces */
+  --chassis: #191a17;
+  --bar: #141512;
+  --display: #0c0d0b;
+  --key: #282a25;
+  --key-hover: #343630;
+
+  /* Lines */
+  --edge: #3a3c34;
+  --line: #2d2e29;
+  --active-wash: #22241f;
+
+  /*
+   * Text. Legend Dim is AA (4.5:1) on chassis, bar, display and active-wash, but only 4.3:1 on
+   * key, so text on a key face uses Legend.
+   */
+  --legend: #dcdbcd;
+  --legend-dim: #8d8c80;
+
+  /* Accent */
+  --signal: #ff6a1a;
+  --signal-ink: #1c0b00;
+
+  /* State */
+  --led-green: #79e08a;
+  --led-red: #ff4a3a;
+  --warn-amber: #e0a030;
+
+  /* Warning panel */
+  --warn-umber: #5a3d0c;
+  --warn-edge: #8a5d14;
+  --warn-cream: #ffd48a;
+
+  /*
+   * Category tints (ADR 0002): a stripe and a glyph, never a face.
+   * WCAG contrast on chassis / key / key-hover, so legend-sized text in a tint would still pass AA.
+   * Closest OKLab distance to Signal, the LEDs and warn-amber ("state"; at least 0.09), and to
+   * another tint (at least 0.05). config/designRules.test.ts checks all of these.
+   *
+   *   tint          chassis  key   key-hover  state
+   *   overdrive       7.2    6.0      5.1     0.11
+   *   utility         7.7    6.4      5.4     0.13
+   *   wah             8.4    7.0      5.9     0.10
+   *   compressor      7.9    6.6      5.6     0.13
+   *   pitch           7.5    6.2      5.3     0.18
+   *   eq              6.7    5.5      4.7     0.10
+   *   modulation      7.5    6.2      5.2     0.21
+   *   delay-reverb    7.3    6.1      5.1     0.21
+   */
+  --tint-overdrive: #cf9a92;
+  --tint-utility: #aaaea4;
+  --tint-wah: #b0b87c;
+  --tint-compressor: #84b9ad;
+  --tint-pitch: #c99cc4;
+  --tint-eq: #b59c7e;
+  --tint-modulation: #aba3da;
+  --tint-delay-reverb: #85abd6;
+
+  /* Fonts */
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Type scale */
+  --text-legend: 0.72rem;
+  --text-body: 0.875rem;
+  --text-title: 1rem;
+  --text-lockup: 1.25rem;
+  --tracking-legend: 0.12em;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+
+  /* Shape */
+  --chamfer: 8px;
+  --chamfer-clip: polygon(
+    0 0,
+    calc(100% - var(--chamfer)) 0,
+    100% var(--chamfer),
+    100% 100%,
+    0 100%
+  );
+  --led-halo: 6px;
+}

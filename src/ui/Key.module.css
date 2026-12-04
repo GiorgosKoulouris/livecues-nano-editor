@@ -1,0 +1,77 @@
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  border: 2px solid transparent;
+  background: var(--key);
+  color: var(--legend);
+  clip-path: var(--chamfer-clip);
+  font-family: var(--font-sans);
+  font-size: var(--text-legend);
+  font-weight: 600;
+  letter-spacing: var(--tracking-legend);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.normal:hover {
+  background: var(--key-hover);
+}
+
+.lit {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+
+/* A Signal ring would not show on a Signal face. */
+.lit:focus-visible {
+  outline-color: var(--signal-ink);
+}
+
+.quiet {
+  background: var(--bar);
+}
+
+.quiet:hover,
+.ghost:hover {
+  background: var(--active-wash);
+}
+
+.ghost {
+  background: transparent;
+}
+
+.sunk {
+  border-color: var(--led-red);
+  background: var(--chassis);
+}
+
+.danger {
+  border-color: var(--warn-edge);
+  background: var(--warn-umber);
+  color: var(--warn-cream);
+}
+
+/* Pressed keys invert to a Legend face. */
+.key:active,
+.key[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--legend);
+  color: var(--chassis);
+}
+
+.key:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+.exp {
+  border: 1px solid currentcolor;
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}

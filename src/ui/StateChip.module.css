@@ -1,0 +1,32 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-legend);
+  font-weight: 600;
+  letter-spacing: var(--tracking-legend);
+  text-transform: uppercase;
+}
+
+.shape {
+  width: 0.625rem;
+  height: 0.625rem;
+  overflow: visible;
+  fill: currentcolor;
+}
+
+.green {
+  color: var(--led-green);
+}
+
+.red {
+  color: var(--led-red);
+}
+
+.amber {
+  color: var(--warn-amber);
+}
+
+.lit {
+  filter: drop-shadow(0 0 var(--led-halo) currentcolor);
+}

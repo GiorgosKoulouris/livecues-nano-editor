@@ -1,0 +1,9 @@
+.lockup {
+  font-size: var(--text-lockup);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.product {
+  color: var(--signal);
+}

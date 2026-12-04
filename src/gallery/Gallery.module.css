@@ -1,0 +1,28 @@
+.gallery {
+  padding: var(--space-6);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.specimen {
+  display: inline-block;
+  padding: var(--space-3);
+  background: var(--chassis);
+}
+
+/* Whole-pixel heights, so adding a section does not re-antialias the baselines below it. */
+.gallery h1,
+.gallery h2 {
+  margin: 16px 0;
+  line-height: 32px;
+}
+
+.specimen,
+.specimen :global(.legend) {
+  line-height: 16px;
+}

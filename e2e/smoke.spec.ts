@@ -26,3 +26,8 @@ test('opens all three pages without leaving the origin', async ({ page, baseURL 
   expect(external).toEqual([]);
   expect(failures).toEqual([]);
 });
+
+test('leaves the component gallery out of the build', async ({ page }) => {
+  await page.goto('editor/?gallery');
+  await expect(page.getByRole('heading', { level: 1, name: 'Editor' })).toBeVisible();
+});

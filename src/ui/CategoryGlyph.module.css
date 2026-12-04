@@ -1,0 +1,38 @@
+.glyph {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  fill: currentcolor;
+}
+
+.overdrive {
+  color: var(--tint-overdrive);
+}
+
+.utility {
+  color: var(--tint-utility);
+}
+
+.wah {
+  color: var(--tint-wah);
+}
+
+.compressor {
+  color: var(--tint-compressor);
+}
+
+.pitch {
+  color: var(--tint-pitch);
+}
+
+.eq {
+  color: var(--tint-eq);
+}
+
+.modulation {
+  color: var(--tint-modulation);
+}
+
+.delayReverb {
+  color: var(--tint-delay-reverb);
+}
