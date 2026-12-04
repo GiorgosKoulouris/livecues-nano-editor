@@ -127,3 +127,14 @@ describe('parseEntry', () => {
     expect(parseEntry('-5', highPass)).toBeNull();
   });
 });
+
+describe('a skewed scale', () => {
+  const skewed = { min: 0, max: 100, step: 1, skew: 0.5 };
+  it('bends the travel', () => {
+    expect(valueToPosition(25, skewed)).toBe(0.5);
+    expect(positionToValue(0.5, skewed)).toBe(25);
+  });
+  it('has no travel without a range', () => {
+    expect(valueToPosition(0, { min: 0, max: 0, step: 1 })).toBe(0);
+  });
+});

@@ -19,6 +19,8 @@ services:
       VITE_USE_POLLING: "true"
 
     tty: true
+    # Reap dead processes: a zombie `vite preview` keeps Vite's lock live and blocks the next e2e run.
+    init: true
 
 volumes:
   node_modules:

@@ -68,6 +68,7 @@ export function Knob({
   min,
   max,
   step,
+  skew,
   mapping,
   format,
   bipolar,
@@ -75,7 +76,7 @@ export function Knob({
   onChange,
   onCommit,
 }: KnobProps) {
-  const scale: KnobScale = { min, max, step, mapping };
+  const scale: KnobScale = { min, max, step, skew, mapping };
   const labelId = useId();
   const dial = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; position: number; value: number; changed: boolean }>(null);

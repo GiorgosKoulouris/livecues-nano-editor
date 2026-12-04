@@ -6,11 +6,16 @@ export type DisplayMapping = {
   fromDisplay: (display: number) => number;
 };
 
-/** The raw range of a parameter. The knob's travel is linear in raw values. */
+/**
+ * The range of a parameter's raw values, which are in display units where there is no
+ * mapping. The knob's travel is linear in raw values, unless skewed.
+ */
 export type KnobScale = {
   min: number;
   max: number;
   step: number;
+  /** travel = ((value − min) / (max − min)) ^ skew; linear without one. */
+  skew?: number;
   mapping?: DisplayMapping;
 };
 
@@ -36,11 +41,14 @@ export function snap(value: number, scale: KnobScale): number {
 
 /** Where a value sits on the knob's travel, from 0 to 1. */
 export function valueToPosition(value: number, scale: KnobScale): number {
-  return (clamp(value, scale) - scale.min) / (scale.max - scale.min);
+  const { min, max, skew = 1 } = scale;
+  // A choice with one option has no range.
+  return max === min ? 0 : ((clamp(value, scale) - min) / (max - min)) ** skew;
 }
 
 export function positionToValue(position: number, scale: KnobScale): number {
-  return snap(scale.min + position * (scale.max - scale.min), scale);
+  const { min, max, skew = 1 } = scale;
+  return snap(min + position ** (1 / skew) * (max - min), scale);
 }
 
 /** The Page Up and Page Down step. */

@@ -1,0 +1,312 @@
+/**
+ * The read side: frames in, the Loaded Preset out, in the terms of GLOSSARY.md.
+ *
+ * Live report layouts from the AJs Creations protocol notes §8 and §14, and DrD85
+ * v1.19 for the selector reports (both MIT).
+ */
+import { AMP_KNOBS, CONTROL, GATE_SWITCH, SELECTOR, type AmpKnob } from './commands.ts';
+import { CodecError } from './errors.ts';
+import { messageFromBytes, parseFrame } from './frame.ts';
+import { FX_BLOCKS, fxEnableSlot, fxModelById, fxSlot, travelToParam, type FxBlock } from './fx.ts';
+import { MessageType as T } from './messageTypes.ts';
+import { decodeAs, decodeMessage, type DecodedMessage, type MessageValue } from './messages.ts';
+import { captureRawToDb, gateRawToPercent, gateStateToPercent } from './values.ts';
+
+/** A Capture or Cab Slot, one taken straight from the Library, or `null` for bypass. */
+export type SlotChoice = number | 'library' | null;
+
+export type FxBlockState = {
+  /** The Model's id, see `fxModelById`. A newer firmware may report one we lack. */
+  model: number;
+  enabled: boolean;
+  /**
+   * In wire order and display units: the value of a range, the option index of a
+   * choice. `null` while the FX Block is off, and until a read of its Model answers.
+   */
+  values: readonly number[] | null;
+};
+
+export type LoadedPreset = {
+  /** 0-based. */
+  index: number;
+  /** `reduction` is in percent; `null` when the pedal reports no percentage. */
+  gate: { enabled: boolean; reduction: number | null };
+  /** `slot` is 1–25. `name` is `null` when bypassed, or changed since the last dump. */
+  capture: { bank: number; slot: SlotChoice; name: string | null; volumeDb: number };
+  /** Raw, 0–255. */
+  amp: Record<AmpKnob, number>;
+  /** `slot` is 1–5. */
+  cabIr: { slot: SlotChoice; enabled: boolean; name: string | null };
+  fxBlocks: Record<FxBlock, FxBlockState>;
+  tempo: { bpm: number; global: boolean };
+  unsavedChanges: boolean;
+};
+
+/** A parameter read that awaits its response, which names no FX Block. */
+type PendingRead = {
+  block: FxBlock;
+  /** The FX Block changed after the request, so its response is of no use. */
+  stale: boolean;
+};
+
+export type NanoCortexState = {
+  firmware: string | null;
+  loadedPreset: LoadedPreset | null;
+  /** Oldest first. */
+  pendingReads: readonly PendingRead[];
+};
+
+export type Input =
+  /** A message from the pedal, as `Reassembler` returns it. */
+  | { received: Uint8Array }
+  /** A frame as a command returns it. */
+  | { sent: Uint8Array };
+
+export const initialState = (): NanoCortexState => ({
+  firmware: null,
+  loadedPreset: null,
+  pendingReads: [],
+});
+
+const SLOTS_PER_BANK = 5;
+/** One past the real slots: taken straight from the Library. */
+const LIBRARY_POSITION = SLOTS_PER_BANK + 1;
+
+function captureSlot(bank: number, position: number): SlotChoice {
+  if (position === 0) return null;
+  if (position === LIBRARY_POSITION) return 'library';
+  return (bank - 1) * SLOTS_PER_BANK + position;
+}
+
+function cabSlot(slot: number): SlotChoice {
+  if (slot === 0) return null;
+  return slot === LIBRARY_POSITION ? 'library' : slot;
+}
+
+const mapBlocks = (to: (block: FxBlock) => FxBlockState) =>
+  Object.fromEntries(FX_BLOCKS.map((b) => [b, to(b)])) as LoadedPreset['fxBlocks'];
+
+/** The pedal leaves zero values out of a dump, so a missing field reads as 0. */
+function fromDump(
+  dump: MessageValue<typeof T.StateResponse>,
+  firmware: string | null,
+  before: LoadedPreset | null,
+): LoadedPreset {
+  const index = dump.presetIndex ?? 0;
+  const bank = dump.captureBank ?? 1;
+  const slot = captureSlot(bank, dump.capturePosition ?? 0);
+  const cab = cabSlot(dump.cabSlot ?? 0);
+  const models = [
+    dump.fxModelPre1,
+    dump.fxModelPre2,
+    dump.fxModelPost1,
+    dump.fxModelPost2,
+    dump.fxModelPost3,
+  ];
+  return {
+    index,
+    gate: {
+      enabled: dump.gateBypassed === undefined,
+      reduction: gateStateToPercent(dump.gateReduction, firmware ?? ''),
+    },
+    capture: {
+      bank,
+      slot,
+      name: slot === null ? null : dump.capture?.name || null,
+      volumeDb: captureRawToDb(dump.captureVolume ?? 0),
+    },
+    amp: {
+      gain: dump.gain ?? 0,
+      level: dump.level ?? 0,
+      bass: dump.bass ?? 0,
+      mid: dump.mid ?? 0,
+      treble: dump.treble ?? 0,
+    },
+    cabIr: {
+      slot: cab,
+      enabled: dump.ir?.enabled === 1,
+      name: cab === null ? null : dump.ir?.shortName || null,
+    },
+    fxBlocks: mapBlocks((block) => {
+      const at = fxSlot(block);
+      const model = models[at] ?? 0;
+      // Without its byte an FX Block counts as off: reading an off FX Block is unsafe.
+      const enabled = dump.fxBypass?.[at] === 0;
+      const old = before?.index === index ? before.fxBlocks[block] : undefined;
+      const values = enabled && old?.model === model ? old.values : null;
+      return { model, enabled, values };
+    }),
+    tempo: { bpm: dump.tempo ?? 0, global: dump.tempoIsGlobal ?? false },
+    unsavedChanges: dump.dirty ?? false,
+  };
+}
+
+/** Marks the queued reads of these FX Blocks as of no use. */
+const staleReads = (reads: readonly PendingRead[], blocks: readonly FxBlock[]) =>
+  reads.map((read) => (blocks.includes(read.block) ? { ...read, stale: true } : read));
+
+/** The FX Blocks that were switched off or given another Model. */
+const changedBlocks = (before: LoadedPreset, after: LoadedPreset) =>
+  FX_BLOCKS.filter((block) => {
+    const [old, now] = [before.fxBlocks[block], after.fxBlocks[block]];
+    return before.index !== after.index || old.model !== now.model || (old.enabled && !now.enabled);
+  });
+
+function withBlock(preset: LoadedPreset, block: FxBlock, change: Partial<FxBlockState>) {
+  const fxBlocks = { ...preset.fxBlocks, [block]: { ...preset.fxBlocks[block], ...change } };
+  return { ...preset, fxBlocks };
+}
+
+/** A knob the pedal reports: type 26 with `report` set. */
+function afterKnob(
+  preset: LoadedPreset,
+  { control = 0, value = 0 }: MessageValue<typeof T.Value>,
+  firmware: string | null,
+): LoadedPreset {
+  const knob = AMP_KNOBS[control];
+  if (knob) return { ...preset, amp: { ...preset.amp, [knob]: value } };
+  if (control === CONTROL.captureVolume) {
+    return { ...preset, capture: { ...preset.capture, volumeDb: captureRawToDb(value) } };
+  }
+  if (control === CONTROL.gate) {
+    const reduction = gateRawToPercent(value, firmware ?? '');
+    return { ...preset, gate: { ...preset.gate, reduction } };
+  }
+  return preset;
+}
+
+function afterSelector(
+  preset: LoadedPreset,
+  { selector = 0, value = 0 }: MessageValue<typeof T.Selector>,
+): LoadedPreset {
+  const { capture } = preset;
+  if (selector === SELECTOR.captureBank) {
+    // A bank change keeps the position.
+    const slot =
+      typeof capture.slot === 'number'
+        ? captureSlot(value, ((capture.slot - 1) % SLOTS_PER_BANK) + 1)
+        : capture.slot;
+    const name = slot === capture.slot ? capture.name : null;
+    return { ...preset, capture: { ...capture, bank: value, slot, name } };
+  }
+  if (selector === SELECTOR.capturePosition) {
+    const slot = captureSlot(capture.bank, value);
+    return { ...preset, capture: { ...capture, slot, name: null } };
+  }
+  if (selector === SELECTOR.cabSlot) {
+    return { ...preset, cabIr: { slot: cabSlot(value), enabled: value !== 0, name: null } };
+  }
+  return preset;
+}
+
+function afterReport(
+  preset: LoadedPreset,
+  message: DecodedMessage,
+  firmware: string | null,
+): LoadedPreset {
+  switch (message.type) {
+    case T.Value:
+      return message.value.report ? afterKnob(preset, message.value, firmware) : preset;
+    case T.Selector:
+      return afterSelector(preset, message.value);
+    case T.BypassControl: {
+      // Without a slot it only says that something changed.
+      const { slot, bypassed } = message.value;
+      if (slot === GATE_SWITCH) {
+        return { ...preset, gate: { ...preset.gate, enabled: !bypassed } };
+      }
+      const block = FX_BLOCKS.find((b) => fxEnableSlot(b) === slot);
+      if (!block) return preset;
+      const values = bypassed ? null : preset.fxBlocks[block].values;
+      return withBlock(preset, block, { enabled: !bypassed, values });
+    }
+    case T.FxModel: {
+      const block = FX_BLOCKS[message.value.slot ?? 0];
+      const model = message.value.model ?? 0;
+      if (!block || preset.fxBlocks[block].model === model) return preset;
+      return withBlock(preset, block, { model, values: null });
+    }
+    case T.FxParameter: {
+      const { slot = 0, param = 0, value = 0 } = message.value;
+      const block = FX_BLOCKS[slot];
+      if (!block) return preset;
+      const { model, values } = preset.fxBlocks[block];
+      const scale = fxModelById(model)?.params[param];
+      if (!values || !scale) return preset;
+      return withBlock(preset, block, {
+        values: values.with(param, travelToParam(scale, value / 255)),
+      });
+    }
+    case T.PresetDirtyStateChanged:
+      return { ...preset, unsavedChanges: message.value.dirty ?? false };
+    case T.TempoScreen: {
+      const { event, tempo, global = false } = message.value;
+      if (!event) return preset;
+      return { ...preset, tempo: { bpm: tempo ?? preset.tempo.bpm, global } };
+    }
+    default:
+      return preset;
+  }
+}
+
+function afterReadResponse(state: NanoCortexState, travels: readonly number[]): NanoCortexState {
+  const [read, ...pendingReads] = state.pendingReads;
+  if (!read) return state;
+  const answered = { ...state, pendingReads };
+  const preset = state.loadedPreset;
+  if (!preset || read.stale) return answered;
+  const { model, enabled } = preset.fxBlocks[read.block];
+  const params = fxModelById(model)?.params;
+  // Another count is the late answer for another Model.
+  if (!enabled || params?.length !== travels.length) return answered;
+  const values = params.map((param, i) => travelToParam(param, travels[i]!));
+  return { ...answered, loadedPreset: withBlock(preset, read.block, { values }) };
+}
+
+function afterSent(state: NanoCortexState, frame: Uint8Array): NanoCortexState {
+  const message = parseFrame(frame);
+  if (message.type !== T.FxParameterReadRequest) return state;
+  const block = FX_BLOCKS[decodeAs(message.type, message).slot ?? 0];
+  if (!block) throw new CodecError('A parameter read of no FX Block');
+  return { ...state, pendingReads: [...state.pendingReads, { block, stale: false }] };
+}
+
+/**
+ * The state after one frame. Sent writes do not change the Loaded Preset, which
+ * follows only what the pedal reports. Throws `CodecError` on a malformed frame.
+ */
+export function next(state: NanoCortexState, input: Input): NanoCortexState {
+  if ('sent' in input) return afterSent(state, input.sent);
+
+  const message = decodeMessage(messageFromBytes(input.received));
+  if (!message) return state;
+  const before = state.loadedPreset;
+
+  switch (message.type) {
+    case T.StateResponse: {
+      const firmware = message.value.firmware || state.firmware;
+      const loadedPreset = fromDump(message.value, firmware, before);
+      const changed = before ? changedBlocks(before, loadedPreset) : [];
+      const pendingReads = staleReads(state.pendingReads, changed);
+      return { firmware, loadedPreset, pendingReads };
+    }
+    case T.DeviceInfoResponse:
+      return { ...state, firmware: message.value.firmware || state.firmware };
+    case T.FxParameterReadResponse:
+      return afterReadResponse(state, message.value.values ?? []);
+    case T.SetPresetSlotsRequest: {
+      // -1 changes Footswitch Slots only. Otherwise the pedal loaded a Preset, and
+      // which FX Blocks are on is unknown until its dump: reading an off one is unsafe.
+      if (message.value.presetIndex === -1) return state;
+      const pendingReads = staleReads(state.pendingReads, FX_BLOCKS);
+      return { ...state, loadedPreset: null, pendingReads };
+    }
+    default: {
+      if (!before) return state;
+      const loadedPreset = afterReport(before, message, state.firmware);
+      if (loadedPreset === before) return state;
+      const changed = changedBlocks(before, loadedPreset);
+      return { ...state, loadedPreset, pendingReads: staleReads(state.pendingReads, changed) };
+    }
+  }
+}

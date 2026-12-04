@@ -15,3 +15,7 @@ npm run e2e      # Playwright smoke test against the production build
 ```
 
 `npm run build` writes the site to `dist/` under `/livecues-nano-editor/`. Set `BASE_PATH` to use another base path.
+
+## Credits
+
+See [third-party notices](public/THIRD_PARTY_NOTICES.md).
