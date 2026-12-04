@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { hasUnsavedChanges, type Session } from '../../session';
+import type { Session } from '../../session';
 import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
 import { Key } from '../../ui/Key';
 import { useEditorState } from './useEditorState';
 
-type Pending = { index: number; action: () => void };
+type Pending = { index: number; action: () => void; saving?: boolean };
 
 /**
  * The Unsaved Changes guard (spec §4). Wrap every editor action that would discard
@@ -23,13 +23,9 @@ export function useUnsavedChangesGuard(session: Session): {
 
   const guard = (action: () => void) => {
     // Not `loadedPreset`: the store may be ahead of the last render.
-    const state = session.store.getState();
-    const { loadedPreset: preset, loadingPreset } = state;
-    // An edit counts at once: the pedal reports its Unsaved Changes only a moment later.
-    // While another Preset loads, the old one's changes are already given up.
-    if (preset && hasUnsavedChanges(state) && loadingPreset === null) {
-      setPending({ index: preset.index, action });
-    } else action();
+    const { loadedPreset: preset, unsavedChanges } = session.store.getState();
+    if (preset && unsavedChanges) setPending({ index: preset.index, action });
+    else action();
   };
 
   const answer = (action?: () => void) => {
@@ -37,16 +33,31 @@ export function useUnsavedChangesGuard(session: Session): {
     action?.();
   };
 
+  // The dialog stays up meanwhile, so that no edit is made that going on would discard.
+  const saveAndGoOn = async ({ index, action }: Pending) => {
+    setPending({ index, action, saving: true });
+    const saved = await session.save();
+    setPending(null);
+    // A failed Save keeps the changes; the pedal may also have moved on by itself.
+    if (saved && session.store.getState().loadedPreset?.index === index) action();
+  };
+  const saving = pending?.saving ?? false;
+
   const dialog = (
     <Dialog
       open={pending !== null}
-      onOpenChange={(open) => !open && answer()}
+      onOpenChange={(open) => !open && !saving && answer()}
       title={t('guard.title')}
       description={t('guard.description')}
     >
-      <Key onClick={() => answer()}>{t('guard.cancel')}</Key>
-      <Key variant="danger" onClick={() => answer(pending?.action)}>
+      <Key disabled={saving} onClick={() => answer()}>
+        {t('guard.cancel')}
+      </Key>
+      <Key variant="danger" disabled={saving} onClick={() => answer(pending?.action)}>
         {t('guard.discard')}
+      </Key>
+      <Key disabled={saving} onClick={() => pending && void saveAndGoOn(pending)}>
+        {t('guard.save')}
       </Key>
     </Dialog>
   );

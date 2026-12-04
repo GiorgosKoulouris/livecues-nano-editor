@@ -1,58 +1,88 @@
 /** The controls of the selected stage (spec §6). */
 import {
+  CAB_RANGES,
   CAPTURE_DB,
   captureDbToRaw,
   SLOTS_PER_BANK,
   type AmpKnob,
-  type LoadedPreset,
+  type CabName,
+  type CabSettings,
+  type Library,
 } from '../../codec';
+import type { Action, LivePreset } from '../../session';
 import { t } from '../../strings';
 import { Dropdown } from '../../ui/Dropdown';
 import { Key } from '../../ui/Key';
 import { Knob } from '../../ui/Knob';
 import styles from './Editor.module.css';
+import { FxPanel } from './FxPanel';
+import { LibraryLoadDialog, slotOptions, useLibraryPick } from './LibraryLoad';
 import { stageName, type StageId } from './stages';
-import type { OnEdit } from './useLivePreset';
 
-type PanelProps = {
-  preset: LoadedPreset;
+export type PanelProps = {
+  preset: LivePreset;
   disabled: boolean;
-  onEdit: OnEdit;
+  onEdit: (action: Action) => void;
 };
 
 type StagePanelProps = PanelProps & {
   stage: StageId;
+  /** `null` until read. */
+  library: Library | null;
   captureSlots: readonly string[] | null;
   /** What ending the Capture's bypass goes back to. */
   lastCaptureSlot: number;
+  cabSlots: readonly CabName[] | null;
+  cabSettings: CabSettings | null;
+  /** The same for the Cab/IR. */
+  lastCabSlot: number;
 };
 
-export function StagePanel({ stage, captureSlots, lastCaptureSlot, ...props }: StagePanelProps) {
+export function StagePanel({
+  stage,
+  library,
+  captureSlots,
+  lastCaptureSlot,
+  cabSlots,
+  cabSettings,
+  lastCabSlot,
+  ...props
+}: StagePanelProps) {
   switch (stage) {
     case 'gate':
       return <GatePanel {...props} />;
     case 'capture':
-      return <CapturePanel {...props} slots={captureSlots} lastSlot={lastCaptureSlot} />;
+      return (
+        <CapturePanel
+          {...props}
+          library={library}
+          slots={captureSlots}
+          lastSlot={lastCaptureSlot}
+        />
+      );
     case 'amp':
       return <AmpPanel {...props} />;
+    case 'cab':
+      return (
+        <CabPanel
+          {...props}
+          library={library}
+          slots={cabSlots}
+          settings={cabSettings}
+          lastSlot={lastCabSlot}
+        />
+      );
     default:
-      return null;
+      // Another FX Block closes an open entry field and ends a drag.
+      return <FxPanel key={stage} {...props} block={stage} />;
   }
 }
 
 function GatePanel({ preset, disabled, onEdit }: PanelProps) {
   const { enabled, reduction } = preset.gate;
 
-  const toggle = () =>
-    onEdit('gateEnabled', {
-      action: { type: 'setGateEnabled', on: !enabled },
-      apply: (p) => ({ ...p, gate: { ...p.gate, enabled: !enabled } }),
-    });
-  const reduce = (percent: number) =>
-    onEdit('gateReduction', {
-      action: { type: 'setGateReduction', percent },
-      apply: (p) => ({ ...p, gate: { ...p.gate, reduction: percent } }),
-    });
+  const toggle = () => onEdit({ type: 'setGateEnabled', on: !enabled });
+  const reduce = (percent: number) => onEdit({ type: 'setGateReduction', percent });
 
   return (
     <div className={styles.controls}>
@@ -93,11 +123,12 @@ function shownDb(db: number): number {
 }
 
 type CapturePanelProps = PanelProps & {
+  library: Library | null;
   slots: readonly string[] | null;
   lastSlot: number;
 };
 
-function CapturePanel({ preset, slots, lastSlot, disabled, onEdit }: CapturePanelProps) {
+function CapturePanel({ preset, library, slots, lastSlot, disabled, onEdit }: CapturePanelProps) {
   const { slot, name, volumeDb } = preset.capture;
   const bypassed = slot === null;
 
@@ -105,42 +136,34 @@ function CapturePanel({ preset, slots, lastSlot, disabled, onEdit }: CapturePane
     { length: Math.ceil((slots?.length ?? 0) / SLOTS_PER_BANK) },
     (_, b) => ({
       label: t('capture.bank', { bank: String(b + 1) }),
-      options: slots!.slice(b * SLOTS_PER_BANK, (b + 1) * SLOTS_PER_BANK).map((slotName, i) => {
-        const number = String(b * SLOTS_PER_BANK + i + 1);
-        return { value: number, label: `${number} ${slotName}` };
-      }),
+      options: slotOptions(
+        slots!.slice(b * SLOTS_PER_BANK, (b + 1) * SLOTS_PER_BANK),
+        b * SLOTS_PER_BANK,
+      ),
     }),
   );
 
   const choose = (next: number | null) =>
-    onEdit('captureSlot', {
-      action: next === null ? { type: 'bypassCapture' } : { type: 'selectCaptureSlot', slot: next },
-      apply: (p) => ({
-        ...p,
-        capture: {
-          ...p.capture,
-          bank: next === null ? p.capture.bank : Math.ceil(next / SLOTS_PER_BANK),
-          slot: next,
-          name: next === null ? null : (slots?.[next - 1] ?? null),
-        },
-      }),
-    });
-  const turn = (db: number) =>
-    onEdit('captureVolume', {
-      action: { type: 'setCaptureVolume', db },
-      apply: (p) => ({ ...p, capture: { ...p.capture, volumeDb: db } }),
-    });
+    onEdit(next === null ? { type: 'bypassCapture' } : { type: 'selectCaptureSlot', slot: next });
+  const turn = (db: number) => onEdit({ type: 'setCaptureVolume', db });
+  const { groups, pick, loading, done } = useLibraryPick(
+    {
+      factory: { label: t('library.factory'), names: library?.factoryCaptures ?? [] },
+      user: { label: t('library.user'), names: library?.userCaptures ?? [] },
+    },
+    choose,
+  );
 
   return (
     <div className={styles.controls}>
       <Dropdown
         label={t('capture.slot')}
-        options={banks}
+        options={[...banks, ...groups]}
         value={typeof slot === 'number' ? String(slot) : ''}
         // A Capture taken straight from the Library is in no Capture Slot.
         placeholder={bypassed ? t('capture.bypassed') : (name ?? undefined)}
         disabled={disabled}
-        onValueChange={(value) => choose(Number(value))}
+        onValueChange={pick}
       />
       <Key
         aria-pressed={bypassed}
@@ -160,6 +183,164 @@ function CapturePanel({ preset, slots, lastSlot, disabled, onEdit }: CapturePane
         disabled={disabled}
         onChange={turn}
       />
+      {loading && (
+        <LibraryLoadDialog
+          warning={t('library.captureWarning', { name: loading.name })}
+          // As DrD85 V3.0 does: a Capture is loaded only while the Capture is on.
+          refusal={bypassed ? t('library.captureOff') : null}
+          slots={slots ?? []}
+          initialSlot={typeof slot === 'number' ? slot : lastSlot}
+          disabled={disabled}
+          onLoad={(into) => onEdit({ type: 'loadCaptureSlot', slot: into, item: loading })}
+          onClose={done}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The mics of the guitar cabs, for a pedal that names none (spec §6). */
+const CAB_MICS = ['Condenser 184', 'Condenser 414', 'Dynamic 421', 'Dynamic 57', 'Ribbon 160'];
+const CAB_POSITIONS = ['1', '2', '3', '4', '5', '6'];
+
+const plainOptions = (values: readonly string[]) =>
+  values.map((value) => ({ value, label: value }));
+
+type CabKnobProps = {
+  label: string;
+  /** `null` while it is not known. */
+  value: number | null;
+  range: { min: number; max: number };
+  step: number;
+  unit: 'unit.db' | 'unit.hz';
+  disabled: boolean;
+  onChange: (value: number) => void;
+};
+
+function CabKnob({ label, value, range, step, unit, disabled, onChange }: CabKnobProps) {
+  // Read back through the pedal's curve, a value comes a hair off the step.
+  const decimals = step < 1 ? 1 : 0;
+  return (
+    <Knob
+      label={label}
+      value={value === null ? range.min : Number(value.toFixed(decimals))}
+      min={range.min}
+      max={range.max}
+      step={step}
+      bipolar={unit === 'unit.db'}
+      format={(v) => (value === null ? t('unit.none') : t(unit, { value: v.toFixed(decimals) }))}
+      disabled={disabled || value === null}
+      onChange={onChange}
+    />
+  );
+}
+
+type CabPanelProps = PanelProps & {
+  library: Library | null;
+  slots: readonly CabName[] | null;
+  settings: CabSettings | null;
+  lastSlot: number;
+};
+
+function CabPanel({ preset, library, slots, settings, lastSlot, disabled, onEdit }: CabPanelProps) {
+  const { slot, name } = preset.cabIr;
+  const bypassed = slot === null;
+  const shown = bypassed ? null : settings;
+  // Only a factory cab has them; a user IR has no mic.
+  const factory = shown?.factory ?? null;
+
+  const choose = (next: number) => onEdit({ type: 'selectCabSlot', slot: next });
+  const place = (change: { mic?: string; position?: number }) => {
+    if (!factory || typeof slot !== 'number') return;
+    const { libraryIndex: index, name: cab, mic, position } = factory;
+    onEdit({ type: 'setCabMic', slot, index, name: cab, mic, position, ...change });
+  };
+  // A cab straight from the Library is in no Cab Slot to load it into again.
+  const noSlot = disabled || typeof slot !== 'number';
+  const mics = shown?.mics.length ? shown.mics : CAB_MICS;
+  const slotNames = (slots ?? []).map(({ shortName }) => shortName);
+  const { groups, pick, loading, done } = useLibraryPick(
+    {
+      factory: { label: t('library.factoryCabs'), names: library?.factoryCabs ?? [] },
+      user: { label: t('library.userIrs'), names: library?.userIrs ?? [] },
+    },
+    choose,
+  );
+
+  return (
+    <div className={styles.controls}>
+      <Dropdown
+        label={t('cab.slot')}
+        options={[...slotOptions(slotNames), ...groups]}
+        value={typeof slot === 'number' ? String(slot) : ''}
+        // A Cab/IR taken straight from the Library is in no Cab Slot.
+        placeholder={bypassed ? t('cab.bypassed') : (name ?? undefined)}
+        disabled={disabled}
+        onValueChange={pick}
+      />
+      <Key
+        aria-pressed={bypassed}
+        disabled={disabled}
+        onClick={() => choose(bypassed ? lastSlot : 0)}
+      >
+        {t('cab.bypass')}
+      </Key>
+      {factory && (
+        <>
+          <Dropdown
+            label={t('cab.mic')}
+            options={plainOptions(mics.includes(factory.mic) ? mics : [...mics, factory.mic])}
+            value={factory.mic}
+            disabled={noSlot}
+            onValueChange={(mic) => place({ mic })}
+          />
+          <Dropdown
+            label={t('cab.position')}
+            options={plainOptions(CAB_POSITIONS)}
+            value={String(factory.position)}
+            disabled={noSlot}
+            onValueChange={(position) => place({ position: Number(position) })}
+          />
+        </>
+      )}
+      <CabKnob
+        label={t('cab.level')}
+        value={shown?.level ?? null}
+        range={CAB_RANGES.level}
+        step={0.1}
+        unit="unit.db"
+        disabled={disabled}
+        onChange={(db) => onEdit({ type: 'setCabLevel', db })}
+      />
+      <CabKnob
+        label={t('cab.highPass')}
+        value={shown?.highPass ?? null}
+        range={CAB_RANGES.highPass}
+        step={1}
+        unit="unit.hz"
+        disabled={disabled}
+        onChange={(hz) => onEdit({ type: 'setCabHighPass', hz })}
+      />
+      <CabKnob
+        label={t('cab.lowPass')}
+        value={shown?.lowPass ?? null}
+        range={CAB_RANGES.lowPass}
+        step={1}
+        unit="unit.hz"
+        disabled={disabled}
+        onChange={(hz) => onEdit({ type: 'setCabLowPass', hz })}
+      />
+      {loading && (
+        <LibraryLoadDialog
+          warning={t('library.cabWarning', { name: loading.name })}
+          refusal={null}
+          slots={slotNames}
+          initialSlot={typeof slot === 'number' ? slot : lastSlot}
+          disabled={disabled}
+          onLoad={(into) => onEdit({ type: 'loadCabSlot', slot: into, item: loading })}
+          onClose={done}
+        />
+      )}
     </div>
   );
 }
@@ -186,12 +367,7 @@ function AmpPanel({ preset, disabled, onEdit }: PanelProps) {
           mapping={AMP_SCALE}
           format={(v) => v.toFixed(1)}
           disabled={disabled}
-          onChange={(raw) =>
-            onEdit(`amp:${knob}`, {
-              action: { type: 'setAmpKnob', knob, raw },
-              apply: (p) => ({ ...p, amp: { ...p.amp, [knob]: raw } }),
-            })
-          }
+          onChange={(raw) => onEdit({ type: 'setAmpKnob', knob, raw })}
         />
       ))}
     </div>

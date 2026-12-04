@@ -68,21 +68,60 @@ test('guards Unsaved Changes when loading another Preset', async ({ page }) => {
   await expect(row(page, /03 Brit Crunch/)).toHaveAttribute('aria-current', 'true');
 });
 
+test('Saves an edit, which is still there when the Preset is loaded again', async ({ page }) => {
+  await openDemo(page);
+  const gain = page.getByRole('slider', { name: 'Gain' });
+  const glass = row(page, /01 Glass Clean/);
+  await gain.press('End');
+  await expect(row(page, /01 Glass Clean Unsaved Changes/)).toContainText('*');
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(glass).not.toContainText('*');
+
+  await row(page, /02 Edge of Breakup/).click();
+  await expect(row(page, /02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true');
+  await expect(gain).not.toHaveAttribute('aria-valuetext', '10.0');
+  await glass.click();
+  await expect(glass).toHaveAttribute('aria-current', 'true');
+  await expect(gain).toHaveAttribute('aria-valuetext', '10.0');
+});
+
+test('Renames the Loaded Preset, saying which name rule is broken', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rename Preset' });
+  const field = dialog.getByRole('textbox', { name: 'Preset name' });
+  await field.fill('abc');
+  await expect(dialog.getByRole('alert')).toHaveText('Use at least 4 characters.');
+  await matches(page, 'rename.png');
+
+  await field.fill('Fresh Name');
+  await field.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(row(page, /01 Fresh Name/)).toBeVisible();
+});
+
 test('turns Gain, which reaches the Demo Device and marks Unsaved Changes', async ({ page }) => {
   await openDemo(page);
-  // What the store holds of the Amp is what the Demo Device last reported.
-  const reported = () =>
+  // The dump that follows the write is the Demo Device's own answer.
+  const dumpedSinceWrite = () =>
     page.evaluate(() => {
       const { session } = (window as unknown as DemoWindow).nanoEditorDemo;
-      const { loadedPreset, unreportedEdit } = session.store.getState();
-      return unreportedEdit ? null : loadedPreset?.amp.gain;
+      const types = session.log.entries().map((e) => ('type' in e ? e.type : null));
+      const written = types.lastIndexOf('Value');
+      return written !== -1 && types.lastIndexOf('StateResponse') > written;
     });
 
   const gain = page.getByRole('slider', { name: 'Gain' });
   await gain.press('End');
 
   await expect(row(page, /01 Glass Clean Unsaved Changes/)).toContainText('*');
-  await expect.poll(reported).toBe(255);
+  await expect.poll(dumpedSinceWrite).toBe(true);
+
+  // Read afresh, so that nothing shown is the editor's own prediction.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Disconnect' }).click();
+  await page.getByRole('button', { name: 'Connect' }).click();
   await expect(gain).toHaveAttribute('aria-valuetext', '10.0');
 });
 
@@ -97,7 +136,53 @@ test('shows the Gate and Capture panels', async ({ page }) => {
   await chain.getByRole('button', { name: /^Capture/ }).click();
   await expectNoAxeViolations(page);
   await page.getByRole('combobox', { name: 'Capture Slot' }).click();
-  await expect(page.getByRole('option')).toHaveCount(25);
+  // The 25 Capture Slots, then the Demo Device's 23 factory Captures.
+  await expect(page.getByRole('option')).toHaveCount(25 + 23);
+  await expectNoAxeViolations(page, { include: '[role="listbox"]' });
+});
+
+test('shows the Cab/IR panel, with a mic and position for a factory cab', async ({ page }) => {
+  await openDemo(page);
+  const chain = page.getByRole('list', { name: 'Signal Chain' });
+
+  await chain.getByRole('button', { name: /^Cab\/IR/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Position' })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole('combobox', { name: 'Mic' }).click();
+  await expect(page.getByRole('option')).toHaveCount(5);
+  await expectNoAxeViolations(page, { include: '[role="listbox"]' });
+});
+
+test('loads a Library Capture into a Capture Slot', async ({ page }) => {
+  await openDemo(page);
+  const chain = page.getByRole('list', { name: 'Signal Chain' });
+  await chain.getByRole('button', { name: /^Capture/ }).click();
+  const choice = page.getByRole('combobox', { name: 'Capture Slot' });
+
+  await choice.click();
+  await page.getByRole('option', { name: 'Anima Fuzz 8', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Load from the Library' });
+  await expect(dialog).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await dialog.getByRole('button', { name: 'Load' }).click();
+  await expect(choice).toHaveText(/7 Anima Fuzz 8/);
+});
+
+test('shows an FX Block panel, with its Models grouped by Category', async ({ page }) => {
+  await openDemo(page);
+  const chain = page.getByRole('list', { name: 'Signal Chain' });
+
+  await chain.getByRole('button', { name: /Post FX 2/ }).click();
+  await expect(page.getByText('Switch on to edit its settings')).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await page.getByRole('switch', { name: 'Post FX 2' }).click();
+  await expect(page.getByRole('combobox', { name: 'Sync Note' })).toBeDisabled();
+  await matches(page, 'fx.png');
+
+  await page.getByRole('combobox', { name: 'Model' }).click();
+  await expect(page.getByRole('group', { name: 'Delay' })).toBeVisible();
   await expectNoAxeViolations(page, { include: '[role="listbox"]' });
 });
 

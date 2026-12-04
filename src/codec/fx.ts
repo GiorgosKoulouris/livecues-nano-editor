@@ -60,6 +60,10 @@ export type FxModel = {
   displayOrder: readonly number[];
 };
 
+/** Whether a choice is an on/off switch: option 0 is off, 1 is on. */
+export const isSwitchParam = (param: FxParam) =>
+  param.kind === 'choice' && param.options.join() === 'Off,On';
+
 /**
  * The Knob's scale for a parameter, in display units. A choice's value is the index
  * of its option. Snapping and the skewed travel are `knobValue`'s.

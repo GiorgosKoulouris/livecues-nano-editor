@@ -20,7 +20,6 @@ import {
   setCabHighPass,
   setCabLevel,
   setCabLowPass,
-  setCabMic,
   setCaptureVolume,
   setFxEnabled,
   setFxModel,
@@ -28,11 +27,16 @@ import {
   setGateEnabled,
   setGateReduction,
   FX_BLOCKS,
+  SLOTS_PER_BANK,
   type AmpKnob,
+  type CabSettings,
   type Footswitches,
   type FxBlock,
+  type FxBlockState,
   type LibraryChoice,
+  type NanoCortexState,
 } from '../codec/index.ts';
+import type { LivePreset } from './store.ts';
 import type { WriteJob } from './writeQueue.ts';
 
 export type Action =
@@ -53,37 +57,75 @@ export type Action =
   | { type: 'setCabLevel'; db: number }
   | { type: 'setCabHighPass'; hz: number }
   | { type: 'setCabLowPass'; hz: number }
-  | { type: 'setCabMic'; cab: Parameters<typeof setCabMic>[0] }
+  /** A factory cab goes into its Cab Slot again, with this mic and position (1–6). */
+  | { type: 'setCabMic'; slot: number; index: number; name: string; mic: string; position: number }
   | { type: 'setFxEnabled'; block: FxBlock; on: boolean }
   | { type: 'setFxModel'; block: FxBlock; model: number }
   | { type: 'setFxParam'; block: FxBlock; model: number; param: number; value: number }
   | { type: 'loadCaptureSlot'; slot: number; item: LibraryChoice }
   | { type: 'loadCabSlot'; slot: number; item: LibraryChoice };
 
+/** The pedal does not echo writes, so this stands in until it reports. */
+export type Prediction = (preset: LivePreset) => LivePreset;
+
+/** For what the Loaded Preset does not carry. */
+const noChange: Prediction = (preset) => preset;
+
+const gate =
+  (change: Partial<LivePreset['gate']>): Prediction =>
+  (p) => ({ ...p, gate: { ...p.gate, ...change } });
+const capture =
+  (change: Partial<LivePreset['capture']>): Prediction =>
+  (p) => ({ ...p, capture: { ...p.capture, ...change } });
+const cabIr =
+  (change: Partial<LivePreset['cabIr']>): Prediction =>
+  (p) => ({ ...p, cabIr: { ...p.cabIr, ...change } });
+const fxBlock =
+  (block: FxBlock, change: (fx: FxBlockState) => Partial<FxBlockState>): Prediction =>
+  (p) => {
+    const fx = p.fxBlocks[block];
+    return { ...p, fxBlocks: { ...p.fxBlocks, [block]: { ...fx, ...change(fx) } } };
+  };
+
+export type SlotSelection = { type: 'selectCaptureSlot' | 'selectCabSlot'; slot: number };
+
 /** An action as a write, and what it makes stale. */
 export type Write = Omit<WriteJob, 'frame'> & {
   frame: Uint8Array;
   /** May change which FX Blocks are on, so none is read before the next state dump. */
   unsafe?: boolean;
-  /** Changes the Loaded Preset's live settings, leaving Unsaved Changes. */
-  edits?: boolean;
+  /**
+   * For a write that changes the Loaded Preset's live settings, leaving Unsaved
+   * Changes: what it is expected to do to the Loaded Preset.
+   */
+  predict?: Prediction;
+  /** `predict` is of this FX Block's values, which no state dump carries. */
+  predictFx?: FxBlock;
   /** Gives up the Loaded Preset's Unsaved Changes. */
   discards?: boolean;
   /** The pedal does not echo writes: read the state again once they settle. */
   readBack?: boolean;
   rereadFx?: readonly FxBlock[];
   rereadCab?: boolean;
+  /** As `predict`, for the cab settings, which have their own read. */
+  predictCab?: (settings: CabSettings) => CabSettings;
+  /** For a slot load: the slot to select once the pedal has answered it. */
+  selectAfter?: SlotSelection;
 };
 
-const edit = (key: string, frame: Uint8Array): Write => ({
+const edit = (key: string, frame: Uint8Array, predict: Prediction): Write => ({
   key,
   frame,
-  edits: true,
+  predict,
   readBack: true,
 });
-const cabEdit = (key: string, frame: Uint8Array): Write => ({
-  ...edit(key, frame),
+const cabEdit = (key: string, frame: Uint8Array, predict = noChange): Write => ({
+  ...edit(key, frame, predict),
   rereadCab: true,
+});
+const cabValue = (key: string, frame: Uint8Array, change: Partial<CabSettings>): Write => ({
+  ...cabEdit(key, frame),
+  predictCab: (settings) => ({ ...settings, ...change }),
 });
 
 /**
@@ -92,7 +134,7 @@ const cabEdit = (key: string, frame: Uint8Array): Write => ({
  */
 export function toWrite(
   action: Action,
-  pedal: { firmware: string | null; footswitches: Footswitches | null },
+  pedal: Pick<NanoCortexState, 'firmware' | 'footswitches' | 'captureSlots' | 'cabSlots'>,
 ): Write | null {
   switch (action.type) {
     case 'selectPreset': {
@@ -128,56 +170,105 @@ export function toWrite(
         rereadFx: FX_BLOCKS,
         rereadCab: true,
       };
-    case 'setAmpKnob':
-      return edit(`amp:${action.knob}`, setAmpKnob(action.knob, action.raw));
+    case 'setAmpKnob': {
+      const { knob, raw } = action;
+      return edit(`amp:${knob}`, setAmpKnob(knob, raw), (p) => ({
+        ...p,
+        amp: { ...p.amp, [knob]: raw },
+      }));
+    }
     case 'setCaptureVolume':
-      return edit('captureVolume', setCaptureVolume(action.db));
+      return edit('captureVolume', setCaptureVolume(action.db), capture({ volumeDb: action.db }));
     case 'setGateEnabled':
-      return edit('gateEnabled', setGateEnabled(action.on));
+      return edit('gateEnabled', setGateEnabled(action.on), gate({ enabled: action.on }));
     case 'setGateReduction':
       if (!pedal.firmware) return null;
-      return edit('gateReduction', setGateReduction(action.percent, pedal.firmware));
-    case 'selectCaptureSlot':
-      return edit('captureSlot', selectCaptureSlot(action.slot));
+      return edit(
+        'gateReduction',
+        setGateReduction(action.percent, pedal.firmware),
+        gate({ reduction: action.percent }),
+      );
+    case 'selectCaptureSlot': {
+      const { slot } = action;
+      const bank = Math.ceil(slot / SLOTS_PER_BANK);
+      const name = pedal.captureSlots?.[slot - 1] ?? null;
+      return edit('captureSlot', selectCaptureSlot(slot), capture({ bank, slot, name }));
+    }
     case 'bypassCapture':
-      return edit('captureSlot', bypassCapture());
-    case 'selectCabSlot':
-      return { ...cabEdit('cabSlot', selectCabSlot(action.slot)), barrier: true };
+      return edit('captureSlot', bypassCapture(), capture({ slot: null, name: null }));
+    case 'selectCabSlot': {
+      const slot = action.slot || null;
+      const name = pedal.cabSlots?.[action.slot - 1]?.shortName ?? null;
+      const predict = cabIr({ slot, enabled: slot !== null, name });
+      return { ...cabEdit('cabSlot', selectCabSlot(action.slot), predict), barrier: true };
+    }
     case 'setCabLevel':
-      return cabEdit('cabLevel', setCabLevel(action.db));
+      return cabValue('cabLevel', setCabLevel(action.db), { level: action.db });
     case 'setCabHighPass':
-      return cabEdit('cabHighPass', setCabHighPass(action.hz));
+      return cabValue('cabHighPass', setCabHighPass(action.hz), { highPass: action.hz });
     case 'setCabLowPass':
-      return cabEdit('cabLowPass', setCabLowPass(action.hz));
-    case 'setCabMic':
-      return cabEdit('cabMic', setCabMic(action.cab));
-    case 'setFxEnabled':
+      return cabValue('cabLowPass', setCabLowPass(action.hz), { lowPass: action.hz });
+    case 'setCabMic': {
+      const { slot, index, name, mic, position } = action;
+      const item = { source: 'factory', index, name, mic: { name: mic, position } } as const;
+      // The type-94 mic write is not heard on a pedal (spec §6). No key: each load is answered.
       return {
-        ...edit(`fxEnabled:${action.block}`, setFxEnabled(action.block, action.on)),
-        unsafe: true,
+        frame: loadCabSlot(slot, item),
+        predict: noChange,
+        predictCab: (settings) =>
+          settings.factory
+            ? { ...settings, factory: { ...settings.factory, mic, position } }
+            : settings,
+        readBack: true,
+        rereadCab: true,
+        selectAfter: { type: 'selectCabSlot', slot },
       };
-    case 'setFxModel':
+    }
+    case 'setFxEnabled': {
+      const { block, on } = action;
+      const predict = fxBlock(block, ({ values }) => ({
+        enabled: on,
+        values: on ? values : null,
+      }));
+      return { ...edit(`fxEnabled:${block}`, setFxEnabled(block, on), predict), unsafe: true };
+    }
+    case 'setFxModel': {
+      const { block, model } = action;
+      const predict = fxBlock(block, (fx) => (fx.model === model ? {} : { model, values: null }));
       // A Model change resets its parameters, so they must not overtake it.
       return {
-        ...edit(`fxModel:${action.block}`, setFxModel(action.block, action.model)),
+        ...edit(`fxModel:${block}`, setFxModel(block, model), predict),
         barrier: true,
         unsafe: true,
+        // Chosen away and back before a dump, the Model looks unchanged but is reset.
+        rereadFx: [block],
       };
+    }
     case 'setFxParam': {
+      const { block, param, value } = action;
       const model = fxModelById(action.model);
       if (!model) throw new CodecError(`No Model ${action.model}`);
-      const frame = setFxParam(action.block, model, action.param, action.value);
-      const key = `fxParam:${action.block}:${action.model}:${action.param}`;
-      return { ...edit(key, frame), rereadFx: [action.block] };
+      const frame = setFxParam(block, model, param, value);
+      const key = `fxParam:${block}:${action.model}:${param}`;
+      const predict = fxBlock(block, (fx) =>
+        fx.model === action.model && fx.values ? { values: fx.values.with(param, value) } : {},
+      );
+      return { ...edit(key, frame, predict), predictFx: block, rereadFx: [block] };
     }
     case 'loadCaptureSlot':
       // The pedal reports Unsaved Changes for a Capture, not for a Cab/IR.
-      return { frame: loadCaptureSlot(action.slot, action.item), edits: true, readBack: true };
+      return {
+        frame: loadCaptureSlot(action.slot, action.item),
+        predict: noChange,
+        readBack: true,
+        selectAfter: { type: 'selectCaptureSlot', slot: action.slot },
+      };
     case 'loadCabSlot':
       return {
         frame: loadCabSlot(action.slot, action.item),
         readBack: true,
         rereadCab: true,
+        selectAfter: { type: 'selectCabSlot', slot: action.slot },
       };
   }
 }

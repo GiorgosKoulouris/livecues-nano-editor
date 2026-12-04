@@ -1,9 +1,11 @@
 import * as Select from '@radix-ui/react-select';
+import type { ReactNode } from 'react';
 import { Key } from './Key';
 import styles from './Dropdown.module.css';
 
 type Option = { value: string; label: string };
-type Group = { label: string; options: readonly Option[] };
+/** `icon` stands before the group's label and is not read out. */
+type Group = { label: string; icon?: ReactNode; options: readonly Option[] };
 
 const item = (option: Option) => (
   <Select.Item key={option.value} value={option.value} className={styles.item}>
@@ -45,7 +47,10 @@ export function Dropdown({
             {options.map((option) =>
               'options' in option ? (
                 <Select.Group key={option.label}>
-                  <Select.Label className={`legend ${styles.group}`}>{option.label}</Select.Label>
+                  <Select.Label className={`legend ${styles.group}`}>
+                    {option.icon}
+                    {option.label}
+                  </Select.Label>
                   {option.options.map(item)}
                 </Select.Group>
               ) : (

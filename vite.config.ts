@@ -27,7 +27,7 @@ export default defineConfig(({ command, isPreview }) => ({
     coverage: {
       provider: 'v8' as const,
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.fixtures.ts', 'src/test/**'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.fixtures.{ts,tsx}', 'src/test/**'],
       thresholds: {
         'src/codec/**': { lines: 90, branches: 90 },
         'src/session/**': { lines: 90, branches: 90 },

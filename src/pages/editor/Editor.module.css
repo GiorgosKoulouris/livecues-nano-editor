@@ -93,6 +93,64 @@
   list-style: none;
 }
 
+/* The Preset list with its keys under it. */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sidebar .presets {
+  flex: 1;
+}
+
+.presetKeys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: var(--bar);
+}
+
+.renameForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.nameField {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--edge);
+  background: var(--display);
+  color: var(--legend);
+  font: inherit;
+}
+
+.problems {
+  color: var(--warn-cream);
+}
+
+.problems p {
+  margin: 0;
+}
+
+.renameKeys {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.slotChoice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
 .reading {
   padding: 0 var(--space-3);
 }
@@ -228,8 +286,32 @@
   padding: var(--space-4);
 }
 
-.panel h2 {
-  margin: 0 0 var(--space-4);
+.panelHeader {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.panelHeader h2 {
+  margin: 0;
+}
+
+/* Room for the Category stripe. */
+.tinted {
+  padding-left: var(--space-3);
+}
+
+.category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .controls {
@@ -246,4 +328,18 @@
   border-top: 1px solid var(--line);
   background: var(--bar);
   font-size: var(--text-legend);
+}
+
+/* A key or choice list under its legend, as a knob has it. */
+.param {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* On is a Legend face, as a pressed key has. */
+button.paramKey[aria-checked='true'] {
+  background: var(--legend);
+  color: var(--chassis);
 }

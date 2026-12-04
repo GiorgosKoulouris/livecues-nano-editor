@@ -55,7 +55,7 @@ export {
   type Metronome,
 } from './commands.ts';
 export { CodecError } from './errors.ts';
-export { CAPTURE_DB, captureDbToRaw } from './values.ts';
+export { CAB_RANGES, CAPTURE_DB, captureDbToRaw } from './values.ts';
 export { firmwareSupport, type FirmwareSupport } from './firmware.ts';
 export { messageName, readSignal, type Signal } from './signals.ts';
 export { Reassembler } from './frame.ts';
@@ -65,6 +65,7 @@ export {
   fxCategoryIn,
   fxModelById,
   fxModelsFor,
+  isSwitchParam,
   isParamEnabled,
   knobScaleFor,
   type FxBlock,

@@ -32,14 +32,14 @@ describe('replaying the sequences of TRACE-2026-10-09', () => {
     const { state } = await run('saveToAnotherSlot');
     expect(state.presetNames?.[62]).toBe('Gaptest A');
     expect(state.loadedPreset?.index).toBe(62);
-    expect(state.loadedPreset?.unsavedChanges).toBe(false);
+    expect(state.unsavedChanges).toBe(false);
   });
 
   it('reads an FX Block once it is on', async () => {
     const { state } = await run('switchOnAndRead');
     expect(state.loadedPreset?.fxBlocks.post2.values).not.toBeNull();
     expect(state.loadedPreset?.fxBlocks.pre1.values).not.toBeNull();
-    expect(state.loadedPreset?.unsavedChanges).toBe(true);
+    expect(state.unsavedChanges).toBe(true);
   });
 
   it('rereads the state around capture mode', async () => {
@@ -54,7 +54,8 @@ describe('replaying the sequences of TRACE-2026-10-09', () => {
 
   it('switches the Gate on', async () => {
     const { state } = await run('gateOn');
-    expect(state.loadedPreset).toMatchObject({ gate: { enabled: true }, unsavedChanges: true });
+    expect(state.loadedPreset).toMatchObject({ gate: { enabled: true } });
+    expect(state.unsavedChanges).toBe(true);
   });
 
   it('loads a Library cab into a Cab Slot', async () => {

@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FX_BLOCKS } from '../codec/index.ts';
 import type { Action } from '../session/actions.ts';
+import type { EditorState } from '../session/store.ts';
 import { parseLog } from '../session/log.ts';
 import * as traces from '../session/replay.fixtures.ts';
 import { TIMING } from '../session/session.ts';
@@ -94,7 +95,7 @@ describe('writes', () => {
       { type: 'setFxParam', block: 'post3', model: 4003, param: 0, value: 3 },
     );
     const preset = state.loadedPreset!;
-    expect(preset.unsavedChanges).toBe(true);
+    expect(state.unsavedChanges).toBe(true);
     expect(preset.amp.treble).toBe(33);
     expect(preset.capture.volumeDb).toBeCloseTo(-6, 0);
     expect(preset.gate).toEqual({ enabled: true, reduction: 40 });
@@ -125,39 +126,68 @@ describe('writes', () => {
     expect(state.loadedPreset?.cabIr.slot).toBeNull();
   });
 
-  it('changes a factory cab’s mic and position', async () => {
+  /** The mic change for the Cab/IR that is loaded. */
+  const micChange = (state: EditorState, mic: string, position: number): Action => {
+    const { libraryIndex: index, name } = state.cabSettings!.factory!;
+    const slot = state.loadedPreset!.cabIr.slot as number;
+    return { type: 'setCabMic', slot, index, name, mic, position };
+  };
+
+  it('changes a factory cab’s mic and position, leaving level and filters', async () => {
     const { session, state, reconnect } = await connectedDemo();
-    const { libraryIndex, name } = state().cabSettings!.factory!;
-    const cab = { libraryIndex, name, mic: 'Condenser 414', position: 5 };
-    session.perform({ type: 'setCabMic', cab });
+    const before = state().cabSettings!;
+    session.perform(micChange(state(), 'Condenser 414', 5));
+    expect(state().cabSettings?.factory).toMatchObject({ mic: 'Condenser 414', position: 5 });
+    expect(state().unsavedChanges).toBe(true);
     await settle();
     await reconnect();
-    expect(state().cabSettings?.factory).toEqual(cab);
+    expect(state().cabSettings).toEqual({
+      ...before,
+      factory: { ...before.factory!, mic: 'Condenser 414', position: 5 },
+    });
+    expect(state().unsavedChanges).toBe(true);
   });
 
-  it('forgets a changed mic when the Cab Slot is selected again', async () => {
+  it('selects the Cab Slot again only after the last of several mic changes', async () => {
     const { session, state } = await connectedDemo();
-    const stored = state().cabSettings!.factory!;
-    session.perform({ type: 'setCabMic', cab: { ...stored, mic: 'Condenser 414' } });
+    const before = session.log.entries().length;
+    session.perform(micChange(state(), 'Condenser 414', 5));
+    session.perform(micChange(state(), 'Dynamic 421', 2));
     await settle();
-    session.perform({ type: 'selectCabSlot', slot: 2 });
-    await settle();
-    expect(state().cabSettings?.factory).toEqual(stored);
+    const sent = session.log
+      .entries()
+      .slice(before)
+      .flatMap((e) => (e.dir === 'tx' ? [e.type] : []));
+    expect(sent.filter((type) => type === 'SetCabinetSlotContentRequest')).toHaveLength(2);
+    expect(sent.filter((type) => type === 'Selector')).toHaveLength(1);
+    expect(state().cabSettings?.factory).toMatchObject({ mic: 'Dynamic 421', position: 2 });
   });
 
-  it('keeps a changed mic with the Preset it is Saved in', async () => {
+  it('does not go back to the Cab Slot of a mic change once another is chosen', async () => {
     const { session, state } = await connectedDemo();
-    const stored = state().cabSettings!.factory!;
-    session.perform({ type: 'setCabMic', cab: { ...stored, mic: 'Condenser 414' } });
+    session.perform(micChange(state(), 'Condenser 414', 5));
+    session.perform({ type: 'selectCabSlot', slot: 3 });
+    await settle();
+    expect(state().loadedPreset?.cabIr.slot).toBe(3);
+  });
+
+  it('selects the Cab Slot again before a Save that follows a mic change at once', async () => {
+    const { session, state } = await connectedDemo();
+    session.perform(micChange(state(), 'Condenser 414', 5));
     session.perform({ type: 'savePreset', index: 0, name: state().presetNames![0]! });
     await settle();
-    session.perform({ type: 'selectPreset', index: 1 });
+    expect(state().unsavedChanges).toBe(false);
+    const types = session.log.entries().flatMap((e) => (e.dir === 'tx' ? [e.type] : []));
+    expect(types.indexOf('Selector')).toBeLessThan(types.indexOf('SavePresetRequest'));
+    expect(types.filter((type) => type === 'Selector')).toHaveLength(1);
+  });
+
+  it('hides the cab settings of the Cab Slot left behind', async () => {
+    const { session, state } = await connectedDemo();
+    session.perform({ type: 'selectCabSlot', slot: 3 });
+    expect(state().cabSettings).toBeNull();
     await settle();
-    // Preset 2 has the same Cab Slot.
-    expect(state().cabSettings?.factory?.mic).toBe(stored.mic);
-    session.perform({ type: 'selectPreset', index: 0 });
-    await settle();
-    expect(state().cabSettings?.factory?.mic).toBe('Condenser 414');
+    expect(state().cabSettings).not.toBeNull();
   });
 
   it('fills Capture and Cab Slots from the Library', async () => {
@@ -178,8 +208,70 @@ describe('writes', () => {
     expect(state().captureSlots![24]).toBe(capture);
     expect(state().cabSlots![4]).toEqual({ shortName: cab, fullName: `${cab}/Dynamic 421/3` });
     // The pedal reports them for the Capture load.
-    expect(state().loadedPreset?.unsavedChanges).toBe(true);
+    expect(state().unsavedChanges).toBe(true);
     expect(session.log.export()).not.toContain('rejected');
+  });
+
+  describe('after a slot load', () => {
+    const item = (list: readonly string[]) =>
+      ({ source: 'factory', index: 3, name: list[3]! }) as const;
+    const selections = (session: { log: { export(): string } }) =>
+      session.log
+        .export()
+        .split('\n')
+        .filter((line) => line.includes('"Selector"')).length;
+
+    it('selects both the Capture Slot and the Cab Slot filled together', async () => {
+      const { session, state } = await connectedDemo();
+      const { factoryCaptures, factoryCabs } = state().library!;
+      session.perform({ type: 'loadCaptureSlot', slot: 25, item: item(factoryCaptures) });
+      session.perform({ type: 'loadCabSlot', slot: 5, item: item(factoryCabs) });
+      await settle();
+      expect(state().loadedPreset).toMatchObject({ capture: { slot: 25 }, cabIr: { slot: 5 } });
+    });
+
+    it('leaves a choice made meanwhile', async () => {
+      const { session, state } = await connectedDemo();
+      const { factoryCaptures } = state().library!;
+      session.perform({ type: 'loadCaptureSlot', slot: 25, item: item(factoryCaptures) });
+      session.perform({ type: 'selectCaptureSlot', slot: 2 });
+      await settle();
+      expect(state().loadedPreset?.capture.slot).toBe(2);
+    });
+
+    const refused = { source: 'user', index: 0, name: 'Not There' } as const;
+
+    it('selects the slot that was filled, not one refused after it', async () => {
+      const { session, state } = await connectedDemo();
+      const { factoryCaptures } = state().library!;
+      session.perform({ type: 'loadCaptureSlot', slot: 25, item: item(factoryCaptures) });
+      session.perform({ type: 'loadCaptureSlot', slot: 24, item: refused });
+      await settle();
+      expect(state().loadedPreset?.capture.slot).toBe(25);
+    });
+
+    it('does not take the answer to a dropped load for a later one', async () => {
+      const { session, state } = await connectedDemo();
+      const { factoryCaptures } = state().library!;
+      session.perform({ type: 'loadCaptureSlot', slot: 25, item: item(factoryCaptures) });
+      session.perform({ type: 'selectCaptureSlot', slot: 2 });
+      session.perform({ type: 'loadCaptureSlot', slot: 24, item: refused });
+      await settle();
+      expect(state().loadedPreset?.capture.slot).toBe(2);
+    });
+
+    it('selects nothing when the pedal refuses', async () => {
+      const { session, state } = await connectedDemo();
+      const before = selections(session);
+      session.perform({
+        type: 'loadCaptureSlot',
+        slot: 25,
+        item: { source: 'user', index: 0, name: 'Not There' },
+      });
+      await settle();
+      expect(selections(session)).toBe(before);
+      expect(state().notice?.kind).toBe('loadFailed');
+    });
   });
 
   it('Saves, and loading the Preset again brings back what was Saved', async () => {
@@ -188,12 +280,13 @@ describe('writes', () => {
     gain(11);
     session.perform({ type: 'savePreset', index: 0, name: state().presetNames![0]! });
     await settle();
-    expect(state().loadedPreset?.unsavedChanges).toBe(false);
+    expect(state().unsavedChanges).toBe(false);
     gain(22);
     await settle();
     session.perform({ type: 'selectPreset', index: 0 });
     await settle();
-    expect(state().loadedPreset).toMatchObject({ amp: { gain: 11 }, unsavedChanges: false });
+    expect(state().loadedPreset).toMatchObject({ amp: { gain: 11 } });
+    expect(state().unsavedChanges).toBe(false);
   });
 
   it('Copies the live sound, leaving the original slot as stored', async () => {
@@ -255,8 +348,8 @@ describe('writes', () => {
       index: 0,
       capture: { slot: null },
       cabIr: { slot: null },
-      unsavedChanges: false,
     });
+    expect(state().unsavedChanges).toBe(false);
   });
 
   it('assigns a Footswitch Slot, discarding Unsaved Changes', async () => {
@@ -267,7 +360,8 @@ describe('writes', () => {
     session.perform({ type: 'assignFootswitch', slot: 'a2', index: 9 });
     await settle();
     expect(state().footswitches?.a2).toBe(9);
-    expect(state().loadedPreset).toMatchObject({ amp: { gain }, unsavedChanges: false });
+    expect(state().loadedPreset).toMatchObject({ amp: { gain } });
+    expect(state().unsavedChanges).toBe(false);
   });
 });
 
@@ -293,8 +387,8 @@ describe('pedal-side changes', () => {
       amp: { gain: 77 },
       gate: { enabled: true },
       fxBlocks: { post1: { enabled: true } },
-      unsavedChanges: true,
     });
+    expect(state().unsavedChanges).toBe(true);
     expect(state().loadedPreset?.fxBlocks.post1.values).not.toBeNull();
   });
 });

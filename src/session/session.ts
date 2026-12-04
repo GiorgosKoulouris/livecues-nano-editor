@@ -28,13 +28,21 @@ import {
   readSignal,
   Reassembler,
   stateRequest,
+  type CabSettings,
   type FxBlock,
+  type LoadedPreset,
   type NanoCortexState,
   type Signal,
 } from '../codec/index.ts';
-import { toWrite, type Action } from './actions.ts';
+import {
+  toWrite,
+  type Action,
+  type Prediction,
+  type SlotSelection,
+  type Write,
+} from './actions.ts';
 import { FrameLog } from './log.ts';
-import { disconnectedState, hasUnsavedChanges, Store } from './store.ts';
+import { disconnectedState, Store, type EditorState, type LivePreset } from './store.ts';
 import { TransportError, type DeviceTransport, type TransportErrorKind } from './transport.ts';
 import { WriteQueue } from './writeQueue.ts';
 
@@ -52,6 +60,9 @@ export const TIMING = {
 } as const;
 const ATTEMPTS = 3;
 
+/** The answers `save` and `rename` wait for. */
+type Confirmation = 'SavePresetResponse' | 'RenamePresetResponse';
+
 /** The state reads, widest first: each brings what the later ones do. */
 const STATE_READS = ['metadata', 'presetList', 'state'] as const;
 type StateRead = (typeof STATE_READS)[number];
@@ -64,6 +75,8 @@ type Outstanding = {
   asked: number;
   /** The session's `editCount` when it was asked for. */
   editCount: number;
+  /** The same for `cabEditCount`. */
+  cabEditCount: number;
   attempt: number;
   block?: FxBlock;
   cab?: string;
@@ -97,6 +110,11 @@ function newlyLacks(before: NanoCortexState, after: NanoCortexState, block: FxBl
 export class Session {
   readonly store = new Store();
   readonly log: FrameLog;
+  /**
+   * Runs before a Save overwrites the Preset in slot `index`; if it fails, nothing
+   * is written.
+   */
+  beforeOverwrite: (index: number) => Promise<void> = async () => {};
 
   private readonly transport: DeviceTransport;
   private readonly queue: WriteQueue;
@@ -113,10 +131,34 @@ export class Session {
   /** Counts the user's edits, and how far a state dump has caught up. */
   private editCount = 0;
   private reportedEditCount = 0;
+  /** The predictions of the edits not reported on, by write key, the latest last. */
+  private readonly predictions = new Map<
+    string,
+    { predict: Prediction; fx?: FxBlock; edit: number }
+  >();
+  /** Counts the user's edits of the cab settings, and holds those not read back. */
+  private cabEditCount = 0;
+  private readonly cabPredictions = new Map<string, NonNullable<Write['predictCab']>>();
+  private shownCab: { from: CabSettings; settings: CabSettings } | null = null;
+  /**
+   * By kind of slot, the slot loads not answered yet, the oldest first (`null`: its slot
+   * is no longer to be selected), and the slot to select once all are.
+   */
+  private readonly awaitedLoads = new Map<
+    SlotSelection['type'],
+    { slots: (number | null)[]; filled: number | null; timer?: ReturnType<typeof setTimeout> }
+  >();
+  /** The Loaded Preset last published, and the report it was made from. */
+  private shown: { from: LoadedPreset; preset: LivePreset } | null = null;
   /** Reads wait for this, so that writes and pedal changes can settle. */
   private quiet: ReturnType<typeof setTimeout> | undefined;
   private keepAliveTimer: ReturnType<typeof setInterval> | undefined;
   private notices = 0;
+  private saving: Promise<boolean> | null = null;
+  /** Who waits for the pedal's answer, called with whether it accepted. */
+  private readonly awaited = new Map<Confirmation, (ok: boolean) => void>();
+  /** Names sent in a Rename that the Preset list read may not show yet, by slot. */
+  private readonly newNames = new Map<number, string>();
   /** Bumped when a connection ends, so that a late `connect` result is ignored. */
   private generation = 0;
 
@@ -169,11 +211,39 @@ export class Session {
     const write = toWrite(action, this.pedal);
     if (!write) return false;
     this.log.event('action', action);
-    const { frame, key, barrier, unsafe, edits, discards, readBack, rereadFx, rereadCab } = write;
+    // Selected later, the slot of a slot load would override this choice.
+    if (write.discards) this.dropSelections();
+    if (action.type === 'selectCabSlot') this.dropSelection('selectCabSlot');
+    if (action.type === 'selectCaptureSlot' || action.type === 'bypassCapture') {
+      this.dropSelection('selectCaptureSlot');
+    }
+    // A Save stores what is selected, so it cannot wait for the answer.
+    if (action.type === 'savePreset') this.selectAwaited();
+    if (write.selectAfter) this.awaitSlotLoad(write.selectAfter);
+    this.send(action.type, write);
+    const { loadingPreset } = this.store.getState();
+    this.store.set(this.live(action.type === 'selectPreset' ? action.index : loadingPreset));
+    return true;
+  }
+
+  private send(name: string, write: Write): void {
+    const { frame, key, barrier, unsafe, predict, predictCab } = write;
+    const { predictFx, discards, readBack, rereadFx, rereadCab } = write;
     if (unsafe) this.changes++;
-    if (edits) {
+    if (predict) {
       this.editCount++;
-      this.store.set({ unreportedEdit: true });
+      const predictionKey = key ?? name;
+      // Deleted first, so that it is applied after the edits made since the last one.
+      this.predictions.delete(predictionKey);
+      this.predictions.set(predictionKey, { predict, fx: predictFx, edit: this.editCount });
+      this.shown = null;
+    }
+    if (predictCab) {
+      const predictionKey = key ?? name;
+      this.cabEditCount++;
+      this.cabPredictions.delete(predictionKey);
+      this.cabPredictions.set(predictionKey, predictCab);
+      this.shownCab = null;
     }
     if (discards) this.forgetEdits();
     // Before the write goes out, so that no read slips in ahead of the quiet time.
@@ -181,8 +251,125 @@ export class Session {
     rereadFx?.forEach((block) => this.wantedFx.add(block));
     if (rereadCab) this.wanted.add('cabSettings');
     this.queue.push({ key, barrier, frame: () => frame });
-    if (action.type === 'selectPreset') this.store.set({ loadingPreset: action.index });
-    return true;
+  }
+
+  private awaitSlotLoad({ type, slot }: SlotSelection): void {
+    const awaited = this.awaitedLoads.get(type) ?? { slots: [], filled: null };
+    clearTimeout(awaited.timer);
+    awaited.slots.push(slot);
+    // An answer that never comes must not hold up the loads after it.
+    awaited.timer = setTimeout(() => {
+      this.log.event('slotLoadTimedOut', { slot });
+      this.awaitedLoads.delete(type);
+      if (type === 'selectCabSlot') this.wanted.add('cabSettings');
+      this.pump();
+    }, TIMING.reply);
+    this.awaitedLoads.set(type, awaited);
+  }
+
+  private slotLoadAnswered(type: SlotSelection['type'], ok: boolean): void {
+    // Taken or refused, what the pedal now holds replaces what was predicted.
+    if (type === 'selectCabSlot') this.wanted.add('cabSettings');
+    const awaited = this.awaitedLoads.get(type);
+    if (!awaited) return;
+    const slot = awaited.slots.shift() ?? null;
+    if (ok && slot !== null) awaited.filled = slot;
+    if (awaited.slots.length > 0) return;
+    clearTimeout(awaited.timer);
+    this.awaitedLoads.delete(type);
+    if (awaited.filled !== null) this.select(type, awaited.filled);
+  }
+
+  /**
+   * What a slot was filled with is heard, and is the Preset's, once the slot is
+   * selected (as DrD85 does).
+   */
+  private select(type: SlotSelection['type'], slot: number): void {
+    this.send(type, toWrite({ type, slot }, this.pedal)!);
+  }
+
+  /** Selects now what would be selected once the answers are in. */
+  private selectAwaited(): void {
+    for (const [type, { slots, filled }] of this.awaitedLoads) {
+      const slot = slots.findLast((s) => s !== null) ?? filled;
+      if (slot === null) continue;
+      this.dropSelection(type);
+      this.select(type, slot);
+    }
+  }
+
+  /** The loads are still answered, but their slots are no longer to be selected. */
+  private dropSelection(type: SlotSelection['type']): void {
+    const awaited = this.awaitedLoads.get(type);
+    if (!awaited) return;
+    awaited.slots.fill(null);
+    awaited.filled = null;
+  }
+
+  private dropSelections(): void {
+    [...this.awaitedLoads.keys()].forEach((type) => this.dropSelection(type));
+  }
+
+  /**
+   * Saves the live state into the Loaded Preset's own slot. `true` once the pedal
+   * confirms; a failure is also told as a notice.
+   */
+  save(): Promise<boolean> {
+    this.saving ??= this.saveLoaded().finally(() => (this.saving = null));
+    return this.saving;
+  }
+
+  /** `true` once the pedal confirms the new name. */
+  rename(index: number, name: string): Promise<boolean> {
+    if (this.awaited.has('RenamePresetResponse')) return Promise.resolve(false);
+    const renamed = this.confirm({ type: 'renamePreset', index, name }, 'RenamePresetResponse');
+    this.newNames.set(index, name);
+    return renamed.then((ok) => {
+      if (!ok) this.newNames.delete(index);
+      return ok;
+    });
+  }
+
+  /** The Loaded Preset's slot, if a Save can go there now. */
+  private get savableIndex(): number | null {
+    const { loadedPreset, loadingPreset, presetNames } = this.store.getState();
+    return loadingPreset === null && presetNames ? (loadedPreset?.index ?? null) : null;
+  }
+
+  private async saveLoaded(): Promise<boolean> {
+    const index = this.savableIndex;
+    if (index === null) return false;
+    const generation = this.generation;
+    let saved = false;
+    try {
+      await this.beforeOverwrite(index);
+      // The pedal may have changed the Preset meanwhile: its sound must not land here.
+      if (generation === this.generation && this.savableIndex === index) {
+        // An unnamed Preset needs a name the pedal takes (DrD85 does the same).
+        const listed = this.newNames.get(index) ?? this.store.getState().presetNames![index];
+        const name = listed || `Preset ${index + 1}`;
+        saved = await this.confirm({ type: 'savePreset', index, name }, 'SavePresetResponse');
+      }
+    } catch (error) {
+      this.log.event('saveFailed', String(error));
+    }
+    if (!saved && generation === this.generation) {
+      this.store.set({ notice: { kind: 'saveFailed', id: ++this.notices } });
+    }
+    return saved;
+  }
+
+  private confirm(action: Action, answer: Confirmation): Promise<boolean> {
+    if (this.awaited.has(answer) || !this.perform(action)) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const done = (ok: boolean) => {
+        clearTimeout(timer);
+        this.awaited.delete(answer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => done(false), TIMING.reply);
+      this.awaited.set(answer, done);
+    });
   }
 
   private async write(frame: Uint8Array): Promise<void> {
@@ -224,18 +411,26 @@ export class Session {
     for (const block of FX_BLOCKS) {
       if (newlyLacks(before, this.pedal, block)) this.wantedFx.add(block);
     }
+    // A slot chosen on the pedal is not to be undone.
+    if (before.loadedPreset?.cabIr.slot !== this.pedal.loadedPreset?.cabIr.slot) {
+      this.dropSelection('selectCabSlot');
+    }
+    if (before.loadedPreset?.capture.slot !== this.pedal.loadedPreset?.capture.slot) {
+      this.dropSelection('selectCaptureSlot');
+    }
     const cab = cabKey(this.pedal);
     if (cab !== null && cab !== cabKey(before)) this.wanted.add('cabSettings');
 
     switch (signal.kind) {
       case 'presetChanged':
         this.queue.pushFront({ frame: ackPresetChange });
-        // The store still holds the Preset that the pedal has just left.
-        if (before.loadedPreset && hasUnsavedChanges(this.store.getState())) {
+        // Not the store's flag, which is down while the user's own choice loads.
+        if (before.loadedPreset && (before.loadedPreset.unsavedChanges || this.unreported)) {
           this.log.event('unsavedDiscarded', { index: before.loadedPreset.index });
           this.store.set({ notice: { kind: 'unsavedDiscarded', id: ++this.notices } });
         }
         this.forgetEdits();
+        this.dropSelections();
         this.changes++;
         this.readSoon('state', TIMING.pedalChange);
         break;
@@ -248,10 +443,20 @@ export class Session {
       case 'presetsChanged':
         if (!signal.ok) this.log.event('rejected', messageName(message));
         this.wanted.add('presetList');
+        this.awaited.get(messageName(message) as Confirmation)?.(signal.ok);
         break;
       case 'slotsChanged':
-        if (!signal.ok) this.log.event('rejected', messageName(message));
+        if (!signal.ok) {
+          this.log.event('rejected', messageName(message));
+          this.store.set({ notice: { kind: 'loadFailed', id: ++this.notices } });
+        }
         this.wanted.add('metadata');
+        this.slotLoadAnswered(
+          messageName(message) === 'SetCabinetSlotContentResponse'
+            ? 'selectCabSlot'
+            : 'selectCaptureSlot',
+          signal.ok,
+        );
         break;
       case 'reply':
         this.answered(signal);
@@ -262,22 +467,81 @@ export class Session {
   }
 
   private publish(): void {
-    const { firmware, serial, presetNames, loadedPreset, cabSettings } = this.pedal;
+    const { firmware, serial, presetNames } = this.pedal;
     const { captureSlots, cabSlots, library, footswitches } = this.pedal;
     this.store.set({
       firmware,
       support: firmware === null ? null : firmwareSupport(firmware),
       serial,
       presetNames,
-      loadedPreset,
-      cabSettings,
       captureSlots,
       cabSlots,
       library,
       footswitches,
-      ...(this.confirmed === this.changes && { loadingPreset: null }),
-      ...(this.reportedEditCount === this.editCount && { unreportedEdit: false }),
+      ...this.live(this.confirmed === this.changes ? null : this.store.getState().loadingPreset),
     });
+  }
+
+  /** Whether there is an edit the pedal has not reported on. */
+  private get unreported(): boolean {
+    return this.editCount !== this.reportedEditCount;
+  }
+
+  /** What the store says of the Loaded Preset while `loadingPreset` is on its way. */
+  private live(
+    loadingPreset: number | null,
+  ): Pick<EditorState, 'loadedPreset' | 'cabSettings' | 'unsavedChanges' | 'loadingPreset'> {
+    const reported = this.pedal.loadedPreset;
+    if (!reported) {
+      return { loadedPreset: null, cabSettings: null, unsavedChanges: false, loadingPreset };
+    }
+    // The same object while nothing changes, so that the store's listeners rest.
+    if (this.shown?.from !== reported) {
+      const settings: LivePreset & { unsavedChanges?: boolean } = { ...reported };
+      delete settings.unsavedChanges;
+      const preset = [...this.predictions.values()].reduce<LivePreset>(
+        (shown, { predict }) => predict(shown),
+        settings,
+      );
+      this.shown = { from: reported, preset };
+    }
+    return {
+      loadedPreset: this.shown.preset,
+      // Those of another Cab Slot than the one chosen must not be shown, or written back.
+      cabSettings:
+        this.shown.preset.cabIr.slot === reported.cabIr.slot ? this.liveCabSettings() : null,
+      unsavedChanges: loadingPreset === null && (reported.unsavedChanges || this.unreported),
+      loadingPreset,
+    };
+  }
+
+  private liveCabSettings(): CabSettings | null {
+    const reported = this.pedal.cabSettings;
+    if (!reported) return null;
+    if (this.shownCab?.from !== reported) {
+      const settings = [...this.cabPredictions.values()].reduce(
+        (shown, predict) => predict(shown),
+        reported,
+      );
+      this.shownCab = { from: reported, settings };
+    }
+    return this.shownCab.settings;
+  }
+
+  private dropCabPredictions(): void {
+    this.cabPredictions.clear();
+    this.shownCab = null;
+  }
+
+  /** Drops the predictions of what `reported` says the pedal has now told of. */
+  private dropPredictions(
+    isReported: (prediction: { fx?: FxBlock; edit: number }) => boolean = () => true,
+  ): void {
+    for (const [key, prediction] of this.predictions) {
+      if (!isReported(prediction)) continue;
+      this.predictions.delete(key);
+      this.shown = null;
+    }
   }
 
   private answered(reply: Extract<Signal, { kind: 'reply' }>): void {
@@ -291,10 +555,21 @@ export class Session {
     this.outstanding = null;
     if (to === 'state') {
       this.reportedEditCount = read.editCount;
+      // An FX Block's values wait for their own read.
+      if (read.editCount === this.editCount) this.dropPredictions(({ fx }) => !fx);
       if (read.asked === this.changes) this.confirmed = read.asked;
       else this.wanted.add('state');
     }
-    if (to === 'fxParams') this.fxFailures.delete(read.block!);
+    // A list that comes after the answer to a Rename shows its name.
+    if (reply.to === 'state' && reply.presets && !this.awaited.has('RenamePresetResponse')) {
+      this.newNames.clear();
+    }
+    if (to === 'fxParams') {
+      this.fxFailures.delete(read.block!);
+      // Those made since the read was asked for are not in it.
+      this.dropPredictions(({ fx, edit }) => fx === read.block && edit <= read.editCount);
+    }
+    if (to === 'cabSettings' && read.cabEditCount === this.cabEditCount) this.dropCabPredictions();
     if (to === 'cabSettings' && read.cab !== cabKey(this.pedal)) {
       // They belong to the Cab/IR that was there when they were asked for.
       this.pedal = { ...this.pedal, cabSettings: null };
@@ -305,7 +580,8 @@ export class Session {
   /** The Unsaved Changes are gone, so no dump is waited for on their account. */
   private forgetEdits(): void {
     this.reportedEditCount = this.editCount;
-    this.store.set({ unreportedEdit: false });
+    this.dropPredictions();
+    this.dropCabPredictions();
   }
 
   private readSoon(kind: StateRead, delay: number): void {
@@ -352,7 +628,8 @@ export class Session {
   }
 
   private read(kind: ReadKind, about: Partial<Outstanding> = {}): void {
-    const asked = { asked: this.changes, editCount: this.editCount };
+    const { changes, editCount, cabEditCount } = this;
+    const asked = { asked: changes, editCount, cabEditCount };
     const read: Outstanding = { attempt: 1, ...about, kind, ...asked };
     this.outstanding = read;
     this.queue.push({
@@ -450,6 +727,14 @@ export class Session {
     this.pedal = initialState();
     this.changes = this.confirmed = 0;
     this.editCount = this.reportedEditCount = 0;
+    this.predictions.clear();
+    this.shown = null;
+    this.cabEditCount = 0;
+    this.dropCabPredictions();
+    this.awaitedLoads.forEach(({ timer }) => clearTimeout(timer));
+    this.awaitedLoads.clear();
+    this.awaited.forEach((done) => done(false));
+    this.newNames.clear();
     this.store.set({ ...disconnectedState(), error });
     this.transport.disconnect();
   }

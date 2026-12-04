@@ -13,6 +13,7 @@ import {
   type RawValue,
 } from './quoted.fixtures.ts';
 import { RECORDED_BODIES, RECORDED_DUMPS, RECORDED_FRAMES } from './recorded.fixtures.ts';
+import { initialState, next } from './state.ts';
 import { toHex, unbase64, unhex } from './testing.fixtures.ts';
 
 const reencode = ({ type, value }: DecodedMessage) => encodeMessage(type, value as never);
@@ -136,5 +137,12 @@ describe('recorded frames', () => {
         params: { level: expect.any(Number), lowPass: 1 },
       },
     });
+  });
+
+  it('reads a value the cab settings reply leaves out as travel 0', () => {
+    const cabReply = RECORDED_FRAMES.find((hex) => hex.endsWith(' 60 00 00 00'))!;
+    // The high pass sits at its 20 Hz minimum, so the pedal sends none.
+    const { cabSettings } = next(initialState(), { received: unhex(cabReply).subarray(2) });
+    expect(cabSettings).toMatchObject({ highPass: 20, lowPass: 20000 });
   });
 });

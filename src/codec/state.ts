@@ -64,18 +64,18 @@ type PendingRead = {
 
 /** The Cab/IR settings of the Loaded Preset, which no state dump carries. */
 export type CabSettings = {
-  /** dB and Hz; `null` when the pedal leaves them out. */
+  /** dB and Hz; `null` when the reply carries no values at all. */
   level: number | null;
   highPass: number | null;
   lowPass: number | null;
-  /** A factory cab's; `position` is 1–6. `libraryIndex` is what `setCabMic` needs. */
+  /** A factory cab's; `position` is 1–6. `libraryIndex` addresses it in the Library. */
   factory: { libraryIndex: number; name: string; mic: string; position: number } | null;
   mics: readonly string[];
 };
 
 export type CabName = { shortName: string; fullName: string };
 
-/** The Library's items, each at the position that addresses it. */
+/** The Library's items, each at the position that addresses it; empty names are not offered. */
 export type Library = {
   factoryCaptures: readonly string[];
   userCaptures: readonly string[];
@@ -361,10 +361,14 @@ function footswitchesAfter(
   };
 }
 
+/** A corrupted Capture is left unnamed, which keeps the others at their positions. */
+const libraryName = ({ name, corrupted }: { name?: string; corrupted?: number }) =>
+  corrupted ? '' : (name?.trim() ?? '');
+
 function libraryFrom(value: MessageValue<typeof T.RetrieveLibraryContentResponse>): Library {
   return {
-    factoryCaptures: value.factoryCaptures?.map((c) => c.name ?? '') ?? [],
-    userCaptures: value.userCaptures?.map((c) => c.name ?? '') ?? [],
+    factoryCaptures: value.factoryCaptures?.map(libraryName) ?? [],
+    userCaptures: value.userCaptures?.map(libraryName) ?? [],
     factoryCabs: value.factoryIrs ?? [],
     userIrs: value.userIrs ?? [],
   };
@@ -375,8 +379,9 @@ function cabSettingsFrom({
   mics = [],
   params,
 }: MessageValue<typeof T.CabSettingsResponse>): CabSettings {
+  // The pedal leaves out a value at travel 0.
   const read = (travel: number | undefined, to: (travel: number) => number) =>
-    travel === undefined ? null : to(travel);
+    params ? to(travel ?? 0) : null;
   return {
     level: read(params?.level, cabTravelToLevel),
     highPass: read(params?.highPass, (n) => cabTravelToFilter('highPass', n)),

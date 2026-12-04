@@ -5,14 +5,17 @@ import { ConnectScreen } from './ConnectScreen';
 import styles from './Editor.module.css';
 import { FirmwareDialog } from './FirmwareDialog';
 import { HelpLink } from './HelpLink';
+import { PanelHeader } from './PanelHeader';
+import { PresetKeys } from './PresetKeys';
 import { PresetList } from './PresetList';
 import { SignalChain } from './SignalChain';
 import { StagePanel } from './StagePanel';
-import { stageName, type StageId } from './stages';
+import type { StageId } from './stages';
 import { TopBar } from './TopBar';
 import { useBriefNotice } from './useBriefNotice';
 import { useEditorState } from './useEditorState';
-import { useLivePreset } from './useLivePreset';
+import { useLastCabSlot } from './useLastCabSlot';
+import { useLastCaptureSlot } from './useLastCaptureSlot';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 type EditorPageProps = {
@@ -30,7 +33,8 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
   const { guard, dialog } = useUnsavedChangesGuard(session);
   const [stage, setStage] = useState<StageId>('amp');
   const { loadedPreset } = state;
-  const live = useLivePreset(session, state);
+  const lastCaptureSlot = useLastCaptureSlot(loadedPreset);
+  const lastCabSlot = useLastCabSlot(loadedPreset);
 
   return (
     <div className={styles.editor}>
@@ -38,30 +42,36 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
       <TopBar state={state} demo={demo} notice={notice} onDisconnect={() => session.disconnect()} />
       {state.connection === 'connected' ? (
         <div className={styles.workspace}>
-          <PresetList
-            presetNames={state.presetNames}
-            loadedPreset={loadedPreset}
-            loadingPreset={state.loadingPreset}
-            onLoad={(index) => guard(() => session.perform({ type: 'selectPreset', index }))}
-          />
+          <div className={styles.sidebar}>
+            <PresetList
+              presetNames={state.presetNames}
+              loadedPreset={loadedPreset}
+              loadingPreset={state.loadingPreset}
+              unsavedChanges={state.unsavedChanges}
+              onLoad={(index) => guard(() => session.perform({ type: 'selectPreset', index }))}
+            />
+            <PresetKeys session={session} />
+          </div>
           <main className={styles.main}>
-            {live.preset && (
+            {loadedPreset && (
               <>
-                <SignalChain preset={live.preset} selected={stage} onSelect={setStage} />
+                <SignalChain preset={loadedPreset} selected={stage} onSelect={setStage} />
                 <section className={styles.panel} aria-labelledby="stage-panel">
-                  <h2 id="stage-panel" className="legend">
-                    {stageName(stage)}
-                  </h2>
+                  <PanelHeader preset={loadedPreset} stage={stage} />
                   <StagePanel
                     // Another Preset closes an open entry field and ends a drag.
-                    key={live.preset.index}
+                    key={loadedPreset.index}
                     stage={stage}
-                    preset={live.preset}
+                    preset={loadedPreset}
+                    library={state.library}
                     captureSlots={state.captureSlots}
-                    lastCaptureSlot={live.lastCaptureSlot}
+                    lastCaptureSlot={lastCaptureSlot}
+                    cabSlots={state.cabSlots}
+                    cabSettings={state.cabSettings}
+                    lastCabSlot={lastCabSlot}
                     // An edit made now would land on the Preset that is on its way.
                     disabled={state.loadingPreset !== null}
-                    onEdit={live.edit}
+                    onEdit={(action) => session.perform(action)}
                   />
                 </section>
               </>

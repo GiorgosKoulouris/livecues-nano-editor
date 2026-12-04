@@ -9,7 +9,7 @@
  * something the phone app did not, the extra frame is part of the log.
  */
 import { MessageType as T } from '../codec/messageTypes.ts';
-import { fxModelById, loadCabSlot, messageName } from '../codec/index.ts';
+import { fxModelById, loadCabSlot, messageName, selectCabSlot } from '../codec/index.ts';
 import type { KnownType, MessageValue } from '../codec/messages.ts';
 import type { Action } from './actions.ts';
 import { fromHex, toHex } from './hex.ts';
@@ -146,8 +146,10 @@ export const libraryCab = log(
   ],
   [0, tx(LOAD_CAB)],
   [50, rx('08 C0 08 06 18 01 4F 00 00 00')],
+  // The editor then selects the slot it filled.
+  [0, tx(toHex(selectCabSlot(1)))],
   // The editor reads all the lists, where the phone app reads the Cab Slots only.
-  [250, tx(FULL_STATE)],
+  [300, tx(FULL_STATE)],
   [300, state({ ...lists(), ir: { enabled: 1, shortName: '110 US PRN C10R' } })],
   [0, cabRead(13)],
   [50, cabReply],

@@ -1,14 +1,14 @@
-import type { LoadedPreset } from '../../codec';
+import type { LivePreset } from '../../session';
 import { t } from '../../strings';
 import { CATEGORY_NAMES } from '../../ui/categories';
-import { classNames } from '../../ui/classNames';
 import { Key } from '../../ui/Key';
 import { StateChip } from '../../ui/StateChip';
+import { CategoryStripe } from './CategoryStripe';
 import styles from './Editor.module.css';
 import { stageName, stageOf, STAGES, type StageId } from './stages';
 
 type SignalChainProps = {
-  preset: LoadedPreset;
+  preset: LivePreset;
   selected: StageId;
   onSelect: (stage: StageId) => void;
 };
@@ -28,11 +28,7 @@ export function SignalChain({ preset, selected, onSelect }: SignalChainProps) {
             >
               {category && (
                 <>
-                  <span
-                    className={classNames(styles.stripe, styles[category])}
-                    data-category={category}
-                    aria-hidden="true"
-                  />
+                  <CategoryStripe category={category} />
                   {/* The tint alone would not say it. */}
                   <span className="visually-hidden">{t(CATEGORY_NAMES[category])}</span>
                 </>

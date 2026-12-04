@@ -1,12 +1,6 @@
 /** The stages of the Signal Chain, in signal order, as the editor shows them. */
-import {
-  FX_BLOCKS,
-  fxCategoryIn,
-  fxModelById,
-  type FxBlock,
-  type FxCategory,
-  type LoadedPreset,
-} from '../../codec';
+import { FX_BLOCKS, fxCategoryIn, fxModelById, type FxBlock, type FxCategory } from '../../codec';
+import type { LivePreset } from '../../session';
 import { t, type StringKey } from '../../strings';
 import type { Category } from '../../ui/categories';
 
@@ -17,7 +11,7 @@ export const STAGES: readonly StageId[] = ['gate', PRE1, PRE2, 'capture', 'amp',
 
 export const stageName = (stage: StageId) => t(`stage.${stage}` satisfies StringKey);
 
-const CATEGORY_OF: Record<FxCategory, Category> = {
+export const CATEGORY_OF: Record<FxCategory, Category> = {
   Overdrive: 'overdrive',
   Utility: 'utility',
   'Wah/Filter': 'wah',
@@ -29,9 +23,18 @@ const CATEGORY_OF: Record<FxCategory, Category> = {
   Reverb: 'delayReverb',
 };
 
-export type Stage = { on: boolean; model?: string; category?: Category };
+export const fxCategoryName = (category: FxCategory) =>
+  t(`fxCategory.${category}` satisfies StringKey);
 
-export function stageOf(preset: LoadedPreset, id: StageId): Stage {
+export type Stage = {
+  on: boolean;
+  model?: string;
+  /** Which tint and glyph; `fxCategory` is the Category itself. */
+  category?: Category;
+  fxCategory?: FxCategory;
+};
+
+export function stageOf(preset: LivePreset, id: StageId): Stage {
   switch (id) {
     case 'gate':
       return { on: preset.gate.enabled };
@@ -46,8 +49,8 @@ export function stageOf(preset: LoadedPreset, id: StageId): Stage {
       const { enabled, model: modelId } = preset.fxBlocks[id];
       const model = fxModelById(modelId);
       if (!model) return { on: enabled, model: t('chain.unknownModel') };
-      const category = CATEGORY_OF[fxCategoryIn(model, id)];
-      return { on: enabled, model: model.name, category };
+      const fxCategory = fxCategoryIn(model, id);
+      return { on: enabled, model: model.name, category: CATEGORY_OF[fxCategory], fxCategory };
     }
   }
 }

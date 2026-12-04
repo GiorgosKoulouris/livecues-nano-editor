@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DemoDevice, type DemoOptions } from '../../demo/device';
@@ -122,13 +122,23 @@ describe('connected editor', () => {
 });
 
 describe('Unsaved Changes guard', () => {
+  it('agrees with the marker in the Preset list as soon as a control is moved', async () => {
+    await connected();
+    const next = row(/02 Edge of Breakup/);
+    expect(row(/01 Glass Clean/)).not.toHaveTextContent('Unsaved Changes');
+    // Nothing can arrive from the pedal between these.
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Gain' }), { key: 'ArrowUp' });
+    expect(row(/01 Glass Clean/)).toHaveTextContent('Unsaved Changes');
+    fireEvent.click(next);
+    expect(screen.getByRole('dialog', { name: 'Unsaved Changes' })).toBeInTheDocument();
+  });
+
   it('asks before loading another Preset, and Cancel keeps the changes', async () => {
     const { user, session } = await connected();
     edit(session);
     expect(await unsaved()).toBe(row(/01 Glass Clean/));
     await user.click(row(/02 Edge of Breakup/));
     const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
-    expect(dialog.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(session.store.getState().loadedPreset?.index).toBe(0);
@@ -151,6 +161,84 @@ describe('Unsaved Changes guard', () => {
     edit(session);
     await unsaved();
     await user.click(row(/03 Brit Crunch/));
+    act(() => pedal.pressFootswitch('b1'));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('Save', () => {
+  it('Saves the changes and clears the marker', async () => {
+    const { user, session } = await connected();
+    edit(session);
+    await unsaved();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(row(/01 Glass Clean/)).not.toHaveTextContent('Unsaved'));
+  });
+
+  it('from the guard Saves the changes, then loads the other Preset', async () => {
+    const { user, session } = await connected();
+    edit(session);
+    await unsaved();
+    await user.click(row(/02 Edge of Breakup/));
+    const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
+    await user.click(dialog.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() =>
+      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+    );
+    expect(session.log.export()).toContain('SavePresetResponse');
+  });
+
+  it('from the guard loads nothing when it fails, and says so', async () => {
+    const { user, session } = await connected();
+    session.beforeOverwrite = () => Promise.reject(new Error('no room'));
+    edit(session);
+    await unsaved();
+    await user.click(row(/02 Edge of Breakup/));
+    const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
+    await user.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Save failed/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(session.store.getState().loadedPreset?.index).toBe(0);
+    expect(row(/01 Glass Clean/)).toHaveTextContent('Unsaved Changes');
+  });
+});
+
+describe('Rename', () => {
+  async function renaming() {
+    const editor = await connected();
+    await editor.user.click(screen.getByRole('button', { name: 'Rename' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Rename Preset' }));
+    const field = dialog.getByRole('textbox', { name: 'Preset name' });
+    const submit = async (name: string) => {
+      await editor.user.clear(field);
+      if (name) await editor.user.type(field, name);
+      await editor.user.click(dialog.getByRole('button', { name: 'Rename' }));
+    };
+    return { ...editor, dialog, field, submit };
+  }
+
+  it.each([
+    ['abc', 'Use at least 4 characters.'],
+    ['edge of breakup', 'Another Preset already has this name.'],
+    ['é'.repeat(33), /too long/],
+  ])('says which rule %s breaks, and sends nothing', async (name, message) => {
+    const { session, dialog, field, submit } = await renaming();
+    expect(field).toHaveValue('Glass Clean');
+    await submit(name);
+    expect(dialog.getByRole('alert')).toHaveTextContent(message);
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(session.log.export()).not.toContain('RenamePresetRequest');
+  });
+
+  it('sends the trimmed name, updates the list and closes', async () => {
+    const { submit } = await renaming();
+    await submit('  Fresh Name  ');
+    await vi.waitFor(() => expect(row(/01 Fresh Name/)).toBeInTheDocument());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('is dropped when the pedal changes the Preset', async () => {
+    const { pedal } = await renaming();
     act(() => pedal.pressFootswitch('b1'));
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

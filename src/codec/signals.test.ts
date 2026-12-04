@@ -65,6 +65,16 @@ describe('next beyond the Loaded Preset', () => {
     });
   });
 
+  it('leaves corrupted Library Captures unnamed, each at its position', () => {
+    const state = next(
+      loaded,
+      fromPedal(T.RetrieveLibraryContentResponse, {
+        userCaptures: [{ name: 'Broken', corrupted: 1 }, { name: ' Fine ' }],
+      }),
+    );
+    expect(state.library?.userCaptures).toEqual(['', 'Fine']);
+  });
+
   it('reads the cab settings and drops them when the Cab/IR changes', () => {
     const reply = unhex(RECORDED_FRAMES.find((hex) => hex.endsWith(' 60 00 00 00'))!).slice(2);
     const state = next(loaded, { received: reply });

@@ -8,9 +8,10 @@ import type { Footswitches } from '../codec/index.ts';
 import { decodeMessage, encodeMessage } from '../codec/messages.ts';
 import { MessageType as T } from '../codec/messageTypes.ts';
 import { TransportError, type DeviceTransport, type TransportState } from '../session/transport.ts';
+import type { DemoData } from './data.ts';
 import { DemoPedal, type Send, type StageSwitch } from './pedal.ts';
 
-export type DemoOptions = { firmware?: string };
+export type DemoOptions = { firmware?: string; data?: DemoData };
 
 export const DEMO_TIMING = {
   /** How long a message from the Demo Device takes. */
@@ -30,8 +31,8 @@ export class DemoDevice implements DeviceTransport {
   private tunerTimer: ReturnType<typeof setInterval> | undefined;
   private readings = 0;
 
-  constructor({ firmware = '2.3.0' }: DemoOptions = {}) {
-    this.pedal = new DemoPedal(firmware, (type, value) => this.send(type, value));
+  constructor({ firmware = '2.3.0', data }: DemoOptions = {}) {
+    this.pedal = new DemoPedal(firmware, (type, value) => this.send(type, value), data);
   }
 
   async connect(): Promise<void> {

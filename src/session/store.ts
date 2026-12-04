@@ -9,6 +9,9 @@ import type {
 } from '../codec/index.ts';
 import type { TransportErrorKind, TransportState } from './transport.ts';
 
+/** The Loaded Preset's settings; its Unsaved Changes are `EditorState.unsavedChanges`. */
+export type LivePreset = Omit<LoadedPreset, 'unsavedChanges'>;
+
 export type EditorState = {
   connection: TransportState;
   /** Why the last connection failed or ended; `null` after the user's own disconnect. */
@@ -19,16 +22,17 @@ export type EditorState = {
   serial: string | null;
   presetNames: readonly string[] | null;
   /**
-   * With its Unsaved Changes flag. `null` until read, and after a Preset change on the
-   * pedal until its dump; after the user's own, the old one stays until then.
+   * As the pedal reported it, with the user's edits laid over it until the pedal has
+   * reported on them. `null` until read, and after a Preset change on the pedal until
+   * its dump; after the user's own, the old one stays until then.
    */
-  loadedPreset: LoadedPreset | null;
+  loadedPreset: LivePreset | null;
   cabSettings: CabSettings | null;
   /**
-   * The user edited the Loaded Preset and no state dump asked for since has answered,
-   * so `loadedPreset` may not show the edit or its Unsaved Changes yet.
+   * The Loaded Preset has Unsaved Changes, counting an edit the pedal has not reported
+   * on yet. `false` while another Preset loads: they are already given up.
    */
-  unreportedEdit: boolean;
+  unsavedChanges: boolean;
   /** The Preset the user asked for, until a dump confirms what is loaded. */
   loadingPreset: number | null;
   captureSlots: readonly string[] | null;
@@ -36,12 +40,8 @@ export type EditorState = {
   library: Library | null;
   footswitches: Footswitches | null;
   /** The latest thing to tell the user briefly; `id` tells one from the next. */
-  notice: { kind: 'unsavedDiscarded'; id: number } | null;
+  notice: { kind: 'unsavedDiscarded' | 'saveFailed' | 'loadFailed'; id: number } | null;
 };
-
-/** Unsaved Changes, counting an edit the pedal has not reported on yet. */
-export const hasUnsavedChanges = ({ loadedPreset, unreportedEdit }: EditorState): boolean =>
-  loadedPreset !== null && (loadedPreset.unsavedChanges || unreportedEdit);
 
 export const disconnectedState = (): EditorState => ({
   connection: 'disconnected',
@@ -52,7 +52,7 @@ export const disconnectedState = (): EditorState => ({
   presetNames: null,
   loadedPreset: null,
   cabSettings: null,
-  unreportedEdit: false,
+  unsavedChanges: false,
   loadingPreset: null,
   captureSlots: null,
   cabSlots: null,

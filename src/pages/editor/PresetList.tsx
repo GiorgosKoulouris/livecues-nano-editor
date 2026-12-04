@@ -3,11 +3,15 @@ import { t } from '../../strings';
 import { classNames } from '../../ui/classNames';
 import styles from './Editor.module.css';
 
-type PresetListProps = Pick<EditorState, 'presetNames' | 'loadedPreset' | 'loadingPreset'> & {
+type PresetListProps = Pick<
+  EditorState,
+  'presetNames' | 'loadedPreset' | 'loadingPreset' | 'unsavedChanges'
+> & {
   onLoad: (index: number) => void;
 };
 
-export function PresetList({ presetNames, loadedPreset, loadingPreset, onLoad }: PresetListProps) {
+export function PresetList(props: PresetListProps) {
+  const { presetNames, loadedPreset, loadingPreset, unsavedChanges, onLoad } = props;
   return (
     <nav className={styles.presets} aria-label={t('presets.title')}>
       {!presetNames && <p className={styles.reading}>{t('presets.reading')}</p>}
@@ -27,7 +31,7 @@ export function PresetList({ presetNames, loadedPreset, loadingPreset, onLoad }:
                 <span className={classNames(styles.name, !name && styles.unnamed)}>
                   {name || t('presets.unnamed')}
                 </span>
-                {loaded && loadedPreset.unsavedChanges && (
+                {loaded && unsavedChanges && (
                   <>
                     {' '}
                     <span aria-hidden="true">*</span>

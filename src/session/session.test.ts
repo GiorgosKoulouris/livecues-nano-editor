@@ -149,7 +149,7 @@ describe('writes', () => {
     await wait();
     expect(transport.takeTypes()).toEqual([T.FxParameterReadRequest]);
     pedal.values([0.2, 0.5, 0.5]);
-    expect(state().loadedPreset?.unsavedChanges).toBe(true);
+    expect(state().unsavedChanges).toBe(true);
   });
 
   it('encodes every action', async () => {
@@ -170,7 +170,7 @@ describe('writes', () => {
       { type: 'setCabLevel', db: 0 },
       { type: 'setCabHighPass', hz: 100 },
       { type: 'setCabLowPass', hz: 5000 },
-      { type: 'setCabMic', cab: { libraryIndex: 1, name: 'Cab', mic: 'Mic', position: 1 } },
+      { type: 'setCabMic', slot: 1, index: 1, name: 'Cab', mic: 'Mic', position: 1 },
       { type: 'setFxEnabled', block: 'pre2', on: true },
       { type: 'setFxModel', block: 'pre2', model: 27 },
       { type: 'loadCaptureSlot', slot: 1, item },
@@ -242,7 +242,8 @@ describe('pedal-side changes', () => {
     pedal.send(T.Value, { control: 0, value: 200, report: 1 });
     pedal.send(T.PresetDirtyStateChanged, { event: 1, dirty: true });
     await wait(TIMING.readBack);
-    expect(state().loadedPreset).toMatchObject({ amp: { gain: 200 }, unsavedChanges: true });
+    expect(state().loadedPreset).toMatchObject({ amp: { gain: 200 } });
+    expect(state().unsavedChanges).toBe(true);
     expect(transport.sent).toEqual([]);
     expect(listener).toHaveBeenCalledTimes(2);
     unsubscribe();

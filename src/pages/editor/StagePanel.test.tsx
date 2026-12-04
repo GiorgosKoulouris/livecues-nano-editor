@@ -1,48 +1,24 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setAmpKnob, setGateEnabled, type AmpKnob } from '../../codec';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  loadCabSlot,
+  selectCabSlot,
+  setAmpKnob,
+  setCabHighPass,
+  setCabLevel,
+  setCabLowPass,
+  setGateEnabled,
+  type AmpKnob,
+} from '../../codec';
 import { parseFrame } from '../../codec/frame';
 import { MessageType as T } from '../../codec/messageTypes';
 import { RECORDED_WRITES } from '../../codec/recorded.fixtures';
 import { sentValue, toHex } from '../../codec/testing.fixtures';
-import { DemoDevice, type DemoOptions } from '../../demo/device';
-import { Session } from '../../session';
-import { EditorPage } from './EditorPage';
-
-/** What the session sends by itself, in its own time. */
-const READS: readonly number[] = [
-  T.StateRequest,
-  T.DeviceInfoRequest,
-  T.KeepAliveRequest,
-  T.RetrieveLibraryContentRequest,
-  T.CabSettingsRequest,
-  T.FxParameterReadRequest,
-];
-
-const sessions: Session[] = [];
-beforeEach(() => localStorage.clear());
-afterEach(() => sessions.splice(0).forEach((session) => session.disconnect()));
-
-async function open(stage: 'Gate' | 'Capture' | 'Amp', options?: DemoOptions) {
-  const pedal = new DemoDevice(options);
-  const write = vi.spyOn(pedal, 'write');
-  const session = new Session(pedal);
-  sessions.push(session);
-  render(<EditorPage session={session} demo supported onTryDemo={() => {}} />);
-  const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Connect' }));
-  const chain = within(await screen.findByRole('list', { name: 'Signal Chain' }));
-  await user.click(chain.getByRole('button', { name: new RegExp(`^${stage}`) }));
-  write.mockClear();
-  const writes = () =>
-    write.mock.calls
-      .map(([frame]) => frame)
-      .filter((frame) => !READS.includes(parseFrame(frame).type));
-  /** The frames written so far that change a setting, as hex. */
-  const sent = () => writes().map(toHex);
-  return { pedal, session, user, write, writes, sent, chain };
-}
+import { DEMO_DATA } from '../../demo/data';
+import type { DemoOptions } from '../../demo/device';
+import type { Session } from '../../session';
+import { open } from './testing.fixtures';
 
 const knob = (name: string) => screen.getByRole('slider', { name });
 const shows = (name: string, text: string) =>
@@ -54,8 +30,15 @@ async function type(user: ReturnType<typeof userEvent.setup>, name: string, valu
   await user.keyboard(`${value}{Enter}`);
 }
 
-const reported = (session: Session) =>
-  vi.waitFor(() => expect(session.store.getState().unreportedEdit).toBe(false), { timeout: 3000 });
+/** Waits for the state dump that follows the user's last action. */
+async function reported(session: Session) {
+  const answered = () => {
+    const entries = session.log.entries();
+    const action = entries.findLastIndex((e) => 'name' in e && e.name === 'action');
+    return entries.findLastIndex((e) => 'type' in e && e.type === 'StateResponse') > action;
+  };
+  await act(() => vi.waitFor(() => expect(answered()).toBe(true), { timeout: 3000 }));
+}
 
 describe('Amp', () => {
   it('has the five knobs, reading 0 to 10', async () => {
@@ -91,28 +74,6 @@ describe('Amp', () => {
     const { pedal } = await open('Amp');
     act(() => pedal.turnKnob(0, 255));
     await vi.waitFor(() => shows('Gain', '10.0'));
-  });
-
-  it('keeps the value the user set while the pedal has yet to report it', async () => {
-    const { session } = await open('Amp');
-    fireEvent.keyDown(knob('Gain'), { key: 'End' });
-    shows('Gain', '10.0');
-    fireEvent.keyDown(knob('Gain'), { key: 'ArrowDown' });
-    expect(knob('Gain')).toHaveAttribute('aria-valuenow', '254');
-    await reported(session);
-    expect(knob('Gain')).toHaveAttribute('aria-valuenow', '254');
-  });
-
-  it('guards a Preset change made before the pedal reports the edit', async () => {
-    const { session, writes } = await open('Amp');
-    const row = screen.getByRole('button', { name: /02 Edge of Breakup/ });
-    // Nothing can arrive from the pedal between these two.
-    fireEvent.keyDown(knob('Gain'), { key: 'ArrowUp' });
-    fireEvent.click(row);
-    expect(screen.getByRole('dialog', { name: 'Unsaved Changes' })).toBeInTheDocument();
-    expect(session.store.getState().loadingPreset).toBeNull();
-    // The edit alone: the Preset was not asked for.
-    expect(writes()).toHaveLength(1);
   });
 
   it('takes no edits while another Preset loads', async () => {
@@ -230,5 +191,134 @@ describe('Capture', () => {
     const { pedal } = await open('Capture');
     act(() => pedal.turnKnob(10, 255));
     await vi.waitFor(() => shows('Capture Volume', '12.0 dB'));
+  });
+});
+
+describe('Cab/IR', () => {
+  const choice = (name = 'Cab Slot') => screen.getByRole('combobox', { name });
+  const optional = (name: string) => screen.queryByRole('combobox', { name });
+  const bypass = () => screen.getByRole('button', { name: 'Bypass' });
+
+  async function choose(user: ReturnType<typeof userEvent.setup>, name: string, option: RegExp) {
+    choice(name).focus();
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('option', { name: option }));
+  }
+
+  /** The cab settings have their own read, after the dump. */
+  const read = () => vi.waitFor(() => shows('High Pass', '20 Hz'), { timeout: 3000 });
+
+  /** The Demo Device with a user IR in Cab Slot 3. */
+  const withUserIr: DemoOptions = {
+    data: {
+      ...DEMO_DATA,
+      cabSlots: DEMO_DATA.cabSlots.with(2, { name: 'My IR', mic: '', position: 1 }),
+    },
+  };
+
+  it('sends the recorded frame for a Cab Slot', async () => {
+    const { user, sent } = await open('Cab/IR');
+    await read();
+    await choose(user, 'Cab Slot', /^3 /);
+    await vi.waitFor(() => expect(sent()).toEqual([RECORDED_WRITES['Cab/IR slot select 3']]));
+    expect(choice()).toHaveTextContent(/^3 /);
+  });
+
+  it('bypasses, and brings back the Cab Slot that was there', async () => {
+    const { user, sent, session } = await open('Cab/IR');
+    await read();
+    await user.click(bypass());
+    expect(bypass()).toHaveAttribute('aria-pressed', 'true');
+    expect(choice()).toHaveTextContent('Bypassed');
+    expect(knob('Level')).toHaveAttribute('aria-disabled', 'true');
+    expect(optional('Mic')).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(sent()).toEqual([toHex(selectCabSlot(0))]));
+    await reported(session);
+    await user.click(bypass());
+    await vi.waitFor(() => expect(sent().at(-1)).toBe(toHex(selectCabSlot(2))));
+  });
+
+  it('sends Level, shown at once', async () => {
+    const { user, sent, session } = await open('Cab/IR');
+    await read();
+    expect(knob('Level')).toHaveAttribute('aria-valuemin', '-96');
+    expect(knob('Level')).toHaveAttribute('aria-valuemax', '12');
+    await type(user, 'Level', '-4');
+    shows('Level', '-4.0 dB');
+    await vi.waitFor(() => expect(sent()).toEqual([toHex(setCabLevel(-4))]));
+    await reported(session);
+    await vi.waitFor(() => shows('Level', '-4.0 dB'));
+  });
+
+  it.each([
+    ['High Pass', '120', '120 Hz', setCabHighPass(120), '20', '800'],
+    ['Low Pass', '6000', '6000 Hz', setCabLowPass(6000), '1000', '20000'],
+  ])('sends %s', async (name, entry, text, frame, min, max) => {
+    const { user, sent, session } = await open('Cab/IR');
+    await read();
+    expect(knob(name)).toHaveAttribute('aria-valuemin', min);
+    expect(knob(name)).toHaveAttribute('aria-valuemax', max);
+    await type(user, name, entry);
+    shows(name, text);
+    await vi.waitFor(() => expect(sent()).toEqual([toHex(frame)]));
+    await reported(session);
+    shows(name, text);
+  });
+
+  it('offers the five mics and six positions of a factory cab', async () => {
+    const { user } = await open('Cab/IR');
+    await read();
+    expect(choice('Mic')).toHaveTextContent('Dynamic 57');
+    expect(choice('Position')).toHaveTextContent('3');
+    choice('Mic').focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Condenser 184',
+      'Condenser 414',
+      'Dynamic 421',
+      'Dynamic 57',
+      'Ribbon 160',
+    ]);
+    await user.keyboard('{Escape}');
+    choice('Position').focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('option')).toHaveLength(6);
+  });
+
+  it.each([
+    ['Mic', 'Ribbon 160', 'Ribbon 160', 3],
+    ['Position', '5', 'Dynamic 57', 5],
+  ])('writes %s by loading the cab into its Cab Slot', async (name, option, mic, position) => {
+    const { user, sent, writes } = await open('Cab/IR');
+    await read();
+    await choose(user, name, new RegExp(`^${option}$`));
+    const load = loadCabSlot(2, {
+      source: 'factory',
+      index: DEMO_DATA.factoryCabs.indexOf('212 US TWN C12Q 00s'),
+      name: '212 US TWN C12Q 00s',
+      mic: { name: mic, position },
+    });
+    // The Cab Slot is selected again, and no type-94 mic write goes out.
+    await vi.waitFor(() => expect(sent()).toEqual([toHex(load), toHex(selectCabSlot(2))]));
+    expect(writes().map((frame) => parseFrame(frame).type)).not.toContain(T.CabParameter);
+    expect(choice(name)).toHaveTextContent(option);
+    expect(await screen.findByRole('button', { name: /Unsaved Changes/ })).toBeInTheDocument();
+  });
+
+  it('shows Mic and Position for a factory cab only', async () => {
+    const { user } = await open('Cab/IR', withUserIr);
+    await read();
+    expect(choice('Mic')).toBeInTheDocument();
+    await choose(user, 'Cab Slot', /My IR/);
+    await vi.waitFor(() => expect(knob('Level')).not.toHaveAttribute('aria-disabled'), {
+      timeout: 3000,
+    });
+    expect(optional('Mic')).not.toBeInTheDocument();
+    expect(optional('Position')).not.toBeInTheDocument();
+    await choose(user, 'Cab Slot', /^1 /);
+    await vi.waitFor(() => expect(choice('Mic')).toHaveTextContent('Ribbon 160'), {
+      timeout: 3000,
+    });
+    expect(choice('Position')).toBeInTheDocument();
   });
 });
