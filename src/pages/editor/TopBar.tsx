@@ -24,16 +24,31 @@ type TopBarProps = {
   demo: boolean;
   /** A brief message about something that happened on the pedal. */
   notice: string | null;
+  onTuner: () => void;
+  /** The Tempo panel is open. */
+  tempoOpen: boolean;
+  onTempo: () => void;
   onSnapshots: () => void;
   onDisconnect: () => void;
 };
 
-export function TopBar({ state, demo, notice, onSnapshots, onDisconnect }: TopBarProps) {
+export function TopBar(props: TopBarProps) {
+  const { state, demo, notice, onTuner, tempoOpen, onTempo, onSnapshots, onDisconnect } = props;
   const experimentalSwitch = useExperimentalSwitch();
   return (
     <header className={styles.topBar}>
       <h1 className="visually-hidden">{t('editor.heading')}</h1>
       <Lockup />
+      <Key
+        aria-pressed={state.tuner.on}
+        disabled={state.connection !== 'connected'}
+        onClick={onTuner}
+      >
+        {t('tuner.title')}
+      </Key>
+      <Key aria-pressed={tempoOpen} disabled={state.connection !== 'connected'} onClick={onTempo}>
+        {t('tempo.title')}
+      </Key>
       <div className={styles.chips}>
         <span role="status">
           {notice && <StateChip shape="triangle" tone="amber" word={notice} />}

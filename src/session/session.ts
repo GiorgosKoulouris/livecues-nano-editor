@@ -31,8 +31,10 @@ import {
   type CabSettings,
   type FxBlock,
   type LoadedPreset,
+  type Metronome,
   type NanoCortexState,
   type Signal,
+  type TunerSettings,
 } from '../codec/index.ts';
 import {
   toWrite,
@@ -43,8 +45,10 @@ import {
 } from './actions.ts';
 import { Baseline } from './baseline.ts';
 import { FrameLog } from './log.ts';
+import { loadMetronome } from './metronome.ts';
 import type { PresetSettings } from './presetSettings.ts';
 import { disconnectedState, Store, type EditorState, type LivePreset } from './store.ts';
+import { isTempoAction, TempoControl, type TempoHow } from './tempo.ts';
 import { TransportError, type DeviceTransport, type TransportErrorKind } from './transport.ts';
 import { WriteQueue } from './writeQueue.ts';
 
@@ -78,6 +82,8 @@ type Outstanding = {
   asked: number;
   /** The session's `editCount` when it was asked for. */
   editCount: number;
+  /** The Tempo writes made when it was asked for. */
+  tempoWrites: number;
   /** The same for `cabEditCount`. */
   cabEditCount: number;
   /** `listChanges` when it was asked for. */
@@ -123,6 +129,7 @@ export class Session {
 
   private readonly transport: DeviceTransport;
   private readonly queue: WriteQueue;
+  private readonly tempo: TempoControl;
   private readonly reassembler = new Reassembler();
   private pedal = initialState();
   private outstanding: Outstanding | null = null;
@@ -158,6 +165,11 @@ export class Session {
   /** Reads wait for this, so that writes and pedal changes can settle. */
   private quiet: ReturnType<typeof setTimeout> | undefined;
   private keepAliveTimer: ReturnType<typeof setInterval> | undefined;
+  /** The `on` of each Tuner write whose echo is still to come, the oldest first. */
+  private tunerEchoes: boolean[] = [];
+  private tunerEchoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The editor opened the Tuner, not the pedal. */
+  private tunerLive = true;
   private notices = 0;
   private slotLoadFailures = 0;
   private saving: Promise<boolean> | null = null;
@@ -188,6 +200,23 @@ export class Session {
       onError: (error) => this.log.event('writeFailed', String(error)),
       onStuck: () => this.lose('unresponsive'),
     });
+    this.tempo = new TempoControl({
+      pedal: () => ({
+        firmware: this.pedal.firmware,
+        // Not while another Preset is on its way: the change would land on it.
+        tempo:
+          this.store.getState().loadingPreset === null
+            ? (this.pedal.loadedPreset?.tempo ?? null)
+            : null,
+        externalClock: this.pedal.tempoScreen.externalClock,
+      }),
+      write: (frame, { key, live } = {}) =>
+        this.queue.push({ key, barrier: !key, edit: live, frame: () => frame }),
+      edited: () => this.editCount++,
+      readBack: () => this.readSoon('state', TIMING.readBack),
+      changed: () => this.store.set(this.live(this.store.getState().loadingPreset)),
+    });
+    this.store.set({ metronome: this.tempo.metronome });
     transport.onFrame = (packet) => this.receive(packet);
     transport.onDisconnect = () => this.lose('disconnected');
   }
@@ -196,7 +225,9 @@ export class Session {
   async connect(): Promise<void> {
     if (this.store.getState().connection !== 'disconnected') return;
     const generation = ++this.generation;
-    this.store.set({ ...disconnectedState(), connection: 'connecting' });
+    this.tempo.metronome = loadMetronome();
+    const { metronome } = this.tempo;
+    this.store.set({ ...disconnectedState(), metronome, connection: 'connecting' });
     try {
       // Nothing may be awaited before this, or the user gesture is lost.
       await this.transport.connect();
@@ -226,6 +257,10 @@ export class Session {
   /** Sends what the user did. `false` when it cannot be sent now. */
   perform(action: Action): boolean {
     if (this.store.getState().connection !== 'connected') return false;
+    if (isTempoAction(action)) {
+      this.log.event('action', action);
+      return this.tempo.perform(action);
+    }
     let write = toWrite(action, this.pedal);
     if (!write) return false;
     const loaded = this.pedal.loadedPreset?.index;
@@ -234,7 +269,11 @@ export class Session {
     }
     this.log.event('action', action);
     // Selected later, the slot of a slot load would override this choice.
-    if (write.discards) this.dropSelections();
+    if (write.discards) {
+      this.dropSelections();
+      // Ahead of the write that leaves the Preset.
+      this.tempo.abandon();
+    }
     if (action.type === 'selectCabSlot') this.dropSelection('selectCabSlot');
     if (action.type === 'selectCaptureSlot' || action.type === 'bypassCapture') {
       this.dropSelection('selectCaptureSlot');
@@ -250,9 +289,65 @@ export class Session {
     }
     this.baselines.forEach((baseline) => baseline.edited(action));
     this.send(action.type, write);
+    this.predictTuner(action);
     const { loadingPreset } = this.store.getState();
-    this.store.set(this.live(action.type === 'selectPreset' ? action.index : loadingPreset));
+    const next = action.type === 'selectPreset' ? action.index : loadingPreset;
+    this.store.set({ tuner: this.pedal.tuner, ...this.live(next) });
     return true;
+  }
+
+  /** Changes the Tempo: of the Loaded Preset, or the global one. */
+  setTempo(bpm: number, how: TempoHow): void {
+    this.perform({ type: 'setTempo', bpm, how });
+  }
+
+  setTempoMode(global: boolean): void {
+    this.perform({ type: 'setTempoMode', global });
+  }
+
+  setMetronome(change: Partial<Metronome>): void {
+    this.perform({ type: 'setMetronome', change });
+  }
+
+  /** The Tempo panel closed: what is pending goes out at once. */
+  endTempo(): void {
+    this.perform({ type: 'endTempo' });
+  }
+
+  openTuner(): void {
+    this.tunerLive = true;
+    this.sendTuner({});
+  }
+
+  /** Changes the open Tuner's reference A4 or output mute. */
+  setTuner(change: TunerSettings): void {
+    if (this.pedal.tuner.on) this.sendTuner(change);
+  }
+
+  closeTuner(): void {
+    if (this.pedal.tuner.on) this.perform({ type: 'tunerOff' });
+  }
+
+  private sendTuner(change: TunerSettings): void {
+    const { reference, muted } = { ...this.pedal.tuner, ...change };
+    this.perform({ type: 'tunerOn', reference, muted, live: this.tunerLive });
+  }
+
+  /** The Tuner is shown as asked at once; its echo is not waited for. */
+  private predictTuner(action: Action): void {
+    const { tuner } = this.pedal;
+    if (action.type === 'tunerOn') {
+      const { reference, muted } = action;
+      this.pedal = { ...this.pedal, tuner: { ...tuner, on: true, reference, muted } };
+    } else if (action.type === 'tunerOff') {
+      this.pedal = { ...this.pedal, tuner: { ...tuner, on: false, reading: null } };
+    }
+  }
+
+  private awaitTunerEcho(on: boolean): void {
+    this.tunerEchoes.push(on);
+    clearTimeout(this.tunerEchoTimer);
+    this.tunerEchoTimer = setTimeout(() => (this.tunerEchoes = []), TIMING.reply);
   }
 
   private send(name: string, write: Write): void {
@@ -439,6 +534,11 @@ export class Session {
     return this.rearrange(async () => {
       const index = this.savableIndex;
       if (index === null || index === target) return false;
+      // The pedal is to store the Tempo as it was set.
+      const flushing = this.tempo.flush();
+      if (flushing) await flushing;
+      // The name was chosen for this Preset's sound.
+      if (this.savableIndex !== index) return false;
       const action: Action = { type: 'savePreset', index: target, name };
       if (!(await this.confirm(action, 'SavePresetResponse'))) return false;
       this.newNames.set(target, name);
@@ -545,6 +645,9 @@ export class Session {
     let saved = false;
     try {
       await this.beforeOverwrite(index);
+      // The pedal is to store the Tempo as it was set.
+      const flushing = this.tempo.flush();
+      if (flushing) await flushing;
       // The pedal may have changed the Preset meanwhile: its sound must not land here.
       if (generation === this.generation && this.savableIndex === index) {
         const name = this.presetName(index);
@@ -592,6 +695,8 @@ export class Session {
     this.log.frame('tx', frame, type);
     // The codec notes parameter reads before their reply can arrive.
     this.pedal = next(this.pedal, { sent: frame });
+    const written = readSignal(frame.subarray(2));
+    if (written.kind === 'tuner') this.awaitTunerEcho(written.on);
     try {
       await this.transport.write(frame);
     } catch (error) {
@@ -620,6 +725,12 @@ export class Session {
 
   private dispatch(message: Uint8Array): void {
     const signal = readSignal(message);
+    // An echo may be older than what was asked since: it must not undo that.
+    // One that says otherwise than the echo awaited is the pedal's own switching.
+    if (signal.kind === 'tuner' && signal.on === this.tunerEchoes[0]) {
+      this.tunerEchoes.shift();
+      return;
+    }
     const before = this.pedal;
     this.pedal = next(before, { received: message });
 
@@ -637,15 +748,29 @@ export class Session {
     if (cab !== null && cab !== cabKey(before)) this.wanted.add('cabSettings');
 
     switch (signal.kind) {
+      case 'tuner':
+        // Switched on at the pedal: answered as DrD85 does, so that readings come.
+        if (!before.tuner.on && this.pedal.tuner.on) {
+          this.tunerLive = false;
+          this.sendTuner({});
+        }
+        break;
+      case 'tempo':
+        this.tempo.answered();
+        break;
       case 'presetChanged':
         this.queue.pushFront({ frame: ackPresetChange });
         // Not the store's flag, which is down while the user's own choice loads.
-        if (before.loadedPreset && (before.loadedPreset.unsavedChanges || this.unreported)) {
+        if (
+          before.loadedPreset &&
+          (before.loadedPreset.unsavedChanges || this.unreported || this.tempo.unsent)
+        ) {
           this.log.event('unsavedDiscarded', { index: before.loadedPreset.index });
           this.store.set({ notice: { kind: 'unsavedDiscarded', id: ++this.notices } });
         }
         // Those still waiting would land on the Preset that came.
         this.queue.dropEdits();
+        this.tempo.abandon();
         this.forgetEdits();
         this.forgetBaseline();
         this.dropSelections();
@@ -698,6 +823,7 @@ export class Session {
       cabSlots,
       library,
       footswitches,
+      tuner: this.pedal.tuner,
       ...this.live(this.confirmed === this.changes ? null : this.store.getState().loadingPreset),
     });
   }
@@ -710,10 +836,15 @@ export class Session {
   /** What the store says of the Loaded Preset while `loadingPreset` is on its way. */
   private live(
     loadingPreset: number | null,
-  ): Pick<EditorState, 'loadedPreset' | 'cabSettings' | 'unsavedChanges' | 'loadingPreset'> {
+  ): Pick<
+    EditorState,
+    'loadedPreset' | 'cabSettings' | 'unsavedChanges' | 'loadingPreset' | 'tempo' | 'metronome'
+  > {
     const reported = this.pedal.loadedPreset;
+    const { metronome } = this.tempo;
     if (!reported) {
-      return { loadedPreset: null, cabSettings: null, unsavedChanges: false, loadingPreset };
+      const none = { loadedPreset: null, cabSettings: null, tempo: null, metronome };
+      return { ...none, unsavedChanges: false, loadingPreset };
     }
     // The same object while nothing changes, so that the store's listeners rest.
     if (this.shown?.from !== reported) {
@@ -730,9 +861,22 @@ export class Session {
       // Those of another Cab Slot than the one chosen must not be shown, or written back.
       cabSettings:
         this.shown.preset.cabIr.slot === reported.cabIr.slot ? this.liveCabSettings() : null,
-      unsavedChanges: loadingPreset === null && (reported.unsavedChanges || this.unreported),
+      unsavedChanges:
+        loadingPreset === null && (reported.unsavedChanges || this.unreported || this.tempo.unsent),
       loadingPreset,
+      tempo: this.liveTempo(reported),
+      metronome,
     };
+  }
+
+  private liveTempo({ tempo }: LoadedPreset): EditorState['tempo'] {
+    const { bpm, global } = this.tempo.shown ?? tempo;
+    const { externalClock } = this.pedal.tempoScreen;
+    const held = this.store.getState().tempo;
+    // The same object while nothing changes, so that the store's listeners rest.
+    const same =
+      held?.bpm === bpm && held.global === global && held.externalClock === externalClock;
+    return same ? held : { bpm, global, externalClock };
   }
 
   private liveCabSettings(): CabSettings | null {
@@ -774,6 +918,7 @@ export class Session {
     clearTimeout(read.timer);
     this.outstanding = null;
     if (to === 'state') {
+      this.tempo.dumped(read.tempoWrites, this.pedal.tempoScreen.open);
       this.reportedEditCount = read.editCount;
       // An FX Block's values wait for their own read.
       if (read.editCount === this.editCount) this.dropPredictions(({ fx }) => !fx);
@@ -862,7 +1007,8 @@ export class Session {
 
   private read(kind: ReadKind, about: Partial<Outstanding> = {}): void {
     const { changes, editCount, cabEditCount, listChanges } = this;
-    const asked = { asked: changes, editCount, cabEditCount, listChanges };
+    const tempoWrites = this.tempo.writes;
+    const asked = { asked: changes, editCount, cabEditCount, listChanges, tempoWrites };
     const read: Outstanding = { attempt: 1, ...about, kind, ...asked };
     this.outstanding = read;
     this.queue.push({
@@ -952,6 +1098,9 @@ export class Session {
     clearTimeout(this.outstanding?.timer);
     clearTimeout(this.quiet);
     clearInterval(this.keepAliveTimer);
+    clearTimeout(this.tunerEchoTimer);
+    this.tunerEchoes = [];
+    this.tempo.reset();
     this.outstanding = null;
     this.quiet = undefined;
     this.wanted.clear();
@@ -970,7 +1119,7 @@ export class Session {
     this.newNames.clear();
     this.listWaiters.forEach((done) => done());
     this.forgetBaseline();
-    this.store.set({ ...disconnectedState(), error });
+    this.store.set({ ...disconnectedState(), metronome: this.tempo.metronome, error });
     this.transport.disconnect();
   }
 }

@@ -49,14 +49,24 @@ export {
   tempoScreenClose,
   tunerOff,
   tunerOn,
+  TUNER_REFERENCE,
   type AmpKnob,
   type Footswitches,
   type LibraryChoice,
   type Metronome,
 } from './commands.ts';
 export { CodecError } from './errors.ts';
-export { CAB_RANGES, CAPTURE_DB, captureDbToRaw } from './values.ts';
-export { firmwareSupport, type FirmwareSupport } from './firmware.ts';
+export {
+  CAB_RANGES,
+  CAPTURE_DB,
+  captureDbToRaw,
+  METRONOME_NOTES,
+  METRONOME_SOUNDS,
+  METRONOME_VOLUME,
+  tempoRange,
+  TIME_SIGNATURES,
+} from './values.ts';
+export { firmwareSupport, uses23Encodings, type FirmwareSupport } from './firmware.ts';
 export { messageName, readSignal, type Signal } from './signals.ts';
 export { Reassembler } from './frame.ts';
 export {
@@ -88,4 +98,6 @@ export {
   type LoadedPreset,
   type NanoCortexState,
   type SlotChoice,
+  type Tuner,
+  type TunerSettings,
 } from './state.ts';

@@ -63,7 +63,7 @@ describe('Knob', () => {
     await userEvent.keyboard(key);
     expect(knob).toHaveAttribute('aria-valuenow', String(expected));
     expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith(expected);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(expected, expect.any(String));
   });
 
   it('reports nothing for a key that cannot move it, or one with a modifier', async () => {
@@ -81,7 +81,7 @@ describe('Knob', () => {
     fireEvent.wheel(knob, { deltaY: 100 });
     fireEvent.wheel(knob, { deltaY: 100 });
     expect(knob).toHaveAttribute('aria-valuenow', '49');
-    expect(onCommit).toHaveBeenLastCalledWith(49);
+    expect(onCommit).toHaveBeenLastCalledWith(49, expect.any(String));
     // Chrome turns Shift and the wheel into a sideways scroll.
     fireEvent.wheel(knob, { deltaX: -100, shiftKey: true });
     expect(knob).toHaveAttribute('aria-valuenow', '50');
@@ -108,7 +108,7 @@ describe('Knob', () => {
     expect(onChange).toHaveBeenLastCalledWith(70);
     expect(onCommit).not.toHaveBeenCalled();
     fireEvent.pointerUp(knob, { pointerId: 1 });
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith(70);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(70, expect.any(String));
     expect(knob).not.toHaveAttribute('data-dragging');
   });
 
@@ -118,7 +118,7 @@ describe('Knob', () => {
     fireEvent.pointerMove(knob, { pointerId: 1, clientY: 260 });
     fireEvent.pointerMove(knob, { pointerId: 1, clientY: 300 });
     fireEvent.pointerUp(knob, { pointerId: 1 });
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith(50);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(50, expect.any(String));
   });
 
   it('moves ten times more finely while Shift is held', () => {
@@ -148,7 +148,7 @@ describe('Knob', () => {
     expect(field).toHaveValue('50');
     await userEvent.keyboard('72{Enter}');
     expect(onChange).toHaveBeenCalledExactlyOnceWith(72);
-    expect(onCommit).toHaveBeenCalledExactlyOnceWith(72);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(72, expect.any(String));
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(knob).toHaveFocus();
   });

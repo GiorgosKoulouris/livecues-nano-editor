@@ -127,6 +127,16 @@ describe('writes the sources give no whole frame for', () => {
     expect(decoded(loud)).toMatchObject({ value: { volume: 9 } });
   });
 
+  it('gives the Metronome fields to the 2.3 tempo frame only', () => {
+    const fields = (frame: Uint8Array) => Object.keys((decoded(frame) as { value: object }).value);
+    const older = ['screenActive', 'global', 'tempo', 'externalClock'];
+    expect(fields(c.setTempo(100, true))).toEqual(older);
+    expect(fields(c.tempoScreen(100, false, quiet))).toEqual([
+      ...older,
+      ...['volume', 'muted', 'timeSignature', 'note', 'sound'],
+    ]);
+  });
+
   it('puts a factory cab with its mic into a Cab Slot', () => {
     const mic = { name: 'Ribbon 160', position: 4 };
     const frame = c.loadCabSlot(2, { source: 'factory', index: 1, name: 'Cab', mic });

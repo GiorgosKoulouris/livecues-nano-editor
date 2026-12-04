@@ -4,14 +4,17 @@ import { t } from '../../strings';
 import { ConnectScreen } from './ConnectScreen';
 import styles from './Editor.module.css';
 import { FirmwareDialog } from './FirmwareDialog';
+import { FootswitchStrip } from './FootswitchStrip';
 import { HelpLink } from './HelpLink';
 import { PanelHeader } from './PanelHeader';
 import { PresetKeys } from './PresetKeys';
 import { PresetList } from './PresetList';
 import { SignalChain } from './SignalChain';
 import { StagePanel } from './StagePanel';
+import { TempoPanel } from './TempoPanel';
 import type { StageId } from './stages';
 import { TopBar } from './TopBar';
+import { TunerPanel } from './TunerPanel';
 import { useBriefNotice } from './useBriefNotice';
 import { useEditorState } from './useEditorState';
 import { useLastCabSlot } from './useLastCabSlot';
@@ -37,6 +40,13 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
   const listActions = usePresetListActions(session, guard);
   const [stage, setStage] = useState<StageId>('amp');
   const { loadedPreset } = state;
+  const [tempoOpen, setTempoOpen] = useState(false);
+  // The Tuner, also one switched on at the pedal, takes the Tempo panel's place.
+  if (tempoOpen && (state.tuner.on || state.connection !== 'connected')) setTempoOpen(false);
+  const toggleTempo = () => {
+    if (!tempoOpen) session.closeTuner();
+    setTempoOpen(!tempoOpen);
+  };
   const lastCaptureSlot = useLastCaptureSlot(loadedPreset);
   const lastCabSlot = useLastCabSlot(loadedPreset);
 
@@ -47,6 +57,9 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
         state={state}
         demo={demo}
         notice={notice}
+        onTuner={() => (state.tuner.on ? session.closeTuner() : session.openTuner())}
+        tempoOpen={tempoOpen}
+        onTempo={toggleTempo}
         onSnapshots={snapshots.open}
         onDisconnect={() => session.disconnect()}
       />
@@ -62,12 +75,23 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
               onRowAction={listActions.onRowAction}
               onMove={listActions.onMove}
             />
+            <FootswitchStrip session={session} guard={guard} />
             <PresetKeys session={session} guard={guard} />
           </div>
           <main className={styles.main}>
             {loadedPreset && (
-              <>
-                <SignalChain preset={loadedPreset} selected={stage} onSelect={setStage} />
+              <SignalChain preset={loadedPreset} selected={stage} onSelect={setStage} />
+            )}
+            {state.tuner.on ? (
+              <TunerPanel
+                tuner={state.tuner}
+                onChange={(change) => session.setTuner(change)}
+                onClose={() => session.closeTuner()}
+              />
+            ) : tempoOpen ? (
+              <TempoPanel session={session} state={state} onClose={() => setTempoOpen(false)} />
+            ) : (
+              loadedPreset && (
                 <section className={styles.panel} aria-labelledby="stage-panel">
                   <PanelHeader preset={loadedPreset} stage={stage} />
                   <StagePanel
@@ -86,7 +110,7 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
                     onEdit={(action) => session.perform(action)}
                   />
                 </section>
-              </>
+              )
             )}
           </main>
         </div>

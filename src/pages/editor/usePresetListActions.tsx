@@ -6,11 +6,11 @@ import { useId, useState, type FormEvent } from 'react';
 import { canSnapshot, presetNameProblems, type Session } from '../../session';
 import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
-import { Dropdown } from '../../ui/Dropdown';
 import { Key } from '../../ui/Key';
 import styles from './Editor.module.css';
 import { useExperimental } from './experimental';
-import { slotNumber } from './slotNumber';
+import { PresetChoiceDialog } from './PresetChoiceDialog';
+import { presetLabel, slotNumber } from './slotNumber';
 import { useEditorState } from './useEditorState';
 
 export type RowAction = 'copy' | 'swap' | 'delete';
@@ -53,8 +53,10 @@ export function usePresetListActions(session: Session, guard: (action: () => voi
 
   const close = () => setView(null);
   const names = presetNames ?? [];
-  const nameOf = (index: number) => names[index] || t('presets.unnamed');
-  const about = (index: number) => ({ number: String(index + 1), name: nameOf(index) });
+  const about = (index: number) => ({
+    number: String(index + 1),
+    name: presetLabel(names[index]),
+  });
 
   let dialog = null;
   if (view?.kind === 'copy') {
@@ -73,13 +75,17 @@ export function usePresetListActions(session: Session, guard: (action: () => voi
   } else if (view?.kind === 'swap') {
     const { index } = view;
     dialog = (
-      <SwapDialog
+      <PresetChoiceDialog
         key={index}
-        index={index}
-        names={names}
         title={t('swap.title', about(index))}
+        label={t('swap.with')}
+        placeholder={t('swap.choose')}
+        cancel={t('rearrange.cancel')}
+        confirm={t('swap.confirm')}
+        names={names}
+        except={index}
         exp={gates.swap.exp}
-        onSwap={(other) => {
+        onChoose={(other) => {
           close();
           guard(() => void run('swap', () => session.swap(index, other)));
         }}
@@ -196,49 +202,5 @@ function CopyDialog({ index, names, description, exp, onCopy, onClose }: CopyDia
         </form>
       }
     />
-  );
-}
-
-type SwapDialogProps = {
-  index: number;
-  names: readonly string[];
-  title: string;
-  exp: boolean;
-  onSwap: (other: number) => void;
-  onClose: () => void;
-};
-
-function SwapDialog({ index, names, title, exp, onSwap, onClose }: SwapDialogProps) {
-  const [other, setOther] = useState('');
-  const options = names
-    .map((name, i) => ({
-      value: String(i),
-      label: `${slotNumber(i)} ${name || t('presets.unnamed')}`,
-    }))
-    .filter((_, i) => i !== index);
-
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      title={title}
-      body={
-        <div className={styles.slotChoice}>
-          <span className="legend">{t('swap.with')}</span>
-          <Dropdown
-            label={t('swap.with')}
-            placeholder={t('swap.choose')}
-            options={options}
-            value={other}
-            onValueChange={setOther}
-          />
-        </div>
-      }
-    >
-      <Key onClick={onClose}>{t('rearrange.cancel')}</Key>
-      <Key exp={exp} disabled={!other} onClick={() => onSwap(Number(other))}>
-        {t('swap.confirm')}
-      </Key>
-    </Dialog>
   );
 }

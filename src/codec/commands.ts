@@ -191,6 +191,8 @@ export const loadCaptureSlot = (slot: number, item: LibraryChoice) =>
 export const loadCabSlot = (slot: number, item: LibraryChoice) =>
   encodeFrame(T.SetCabinetSlotContentRequest, slotLoad(slot, item));
 
+/** The reference A4 the Tuner takes, in Hz. */
+export const TUNER_REFERENCE = { min: 400, max: 480 } as const;
 export const tunerOn = (options: { reference: number; live: boolean; muted: boolean }) =>
   encodeFrame(T.TunerMode, { on: true, ...options });
 export const tunerOff = () => encodeFrame(T.TunerMode, { on: false });

@@ -22,6 +22,10 @@ export type Signal =
   | { kind: 'presetsChanged'; ok: boolean }
   /** A slot load was answered: the names in the slots may differ. */
   | { kind: 'slotsChanged'; ok: boolean }
+  /** The Tuner was switched or set: by the pedal, or the echo of the editor's write. */
+  | { kind: 'tuner'; on: boolean }
+  /** The pedal answered a tempo write, or its tempo was changed on it. */
+  | { kind: 'tempo' }
   | { kind: 'other' };
 
 /** The status of an accepted Save, Rename, Move, Delete (1) and slot load (1). */
@@ -47,6 +51,10 @@ export function readSignal(message: Uint8Array): Signal {
     }
     case T.BypassControl:
       return decoded.value.slot === undefined ? { kind: 'stateChanged' } : { kind: 'other' };
+    case T.TunerMode:
+      return { kind: 'tuner', on: decoded.value.on ?? false };
+    case T.TempoScreen:
+      return decoded.value.event ? { kind: 'tempo' } : { kind: 'other' };
     case T.SavePresetResponse:
     case T.RenamePresetResponse:
     case T.DeletePresetResponse:

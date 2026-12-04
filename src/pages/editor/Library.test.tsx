@@ -23,7 +23,7 @@ const group = (name: string) =>
 
 async function choose(user: User, name: string, groupName: string, option: string) {
   await openList(user, name);
-  const items = within(screen.getByRole('group', { name: groupName }));
+  const items = within(await screen.findByRole('group', { name: groupName }, LONG));
   await user.click(items.getByRole('option', { name: option }));
 }
 

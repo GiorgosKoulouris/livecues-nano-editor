@@ -83,7 +83,7 @@ describe('Snapshots', () => {
     expect(state().unsavedChanges).toBe(true);
     expect(state().presetNames![0]).toBe(DEMO_DATA.presets[0]!.name);
     await user.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('button', { name: /01 Glass Clean/ })).toHaveTextContent('*');
+    expect(screen.getByRole('button', { name: /^01 Glass Clean/ })).toHaveTextContent('*');
   }, 20_000);
 
   it('asks before a Save that no Snapshot can be taken for', async () => {

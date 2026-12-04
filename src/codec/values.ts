@@ -88,4 +88,4 @@ export const TIME_SIGNATURES = [
   ...['7/8 (3+2+2)', '7/8 (2+3+2)', '7/8 (2+2+3)'],
 ] as const;
 export const METRONOME_NOTES = ['1/4', '1/8', '1/8T', '1/16'] as const;
-export const METRONOME_SOUNDS = ['Blip', 'Digital'] as const;
+export const METRONOME_SOUNDS = ['blip', 'digital'] as const;

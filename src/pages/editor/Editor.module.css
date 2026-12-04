@@ -424,3 +424,137 @@ button.paramKey[aria-checked='true'] {
   margin: 0;
   padding: var(--space-2) var(--space-3);
 }
+
+/* The Footswitch Slots, two by two, the A and B of each pair side by side. */
+.footswitches {
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: var(--bar);
+}
+
+.footswitchTitle {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.footswitches ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+}
+
+.footswitches li {
+  display: flex;
+}
+
+/* A key where it can be assigned, otherwise a readout of the same shape. */
+.footswitch {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: flex-start;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+/* The name has its own line, as it is written. */
+.footswitch .name {
+  flex-basis: 100%;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Legend Dim is too faint on a key face. */
+button.footswitch > :global(.legend) {
+  color: inherit;
+}
+
+/* The Tuner takes over the main area (spec §7). */
+.tuner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.tuner > h2 {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.tunerNote {
+  font-size: 6rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* A flat scale from -50 to +50 cents, marked at each end, the quarters and the centre. */
+.tunerScale {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  height: 4rem;
+  border: 1px solid var(--edge);
+  background: var(--display);
+}
+
+.tunerTick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 25%;
+  background: var(--legend-dim);
+  translate: -50%;
+}
+
+.tunerTick[data-centre] {
+  height: 100%;
+}
+
+.tunerNeedle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--legend);
+  translate: -50%;
+}
+
+.tunerEnds {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 32rem;
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.tunerCents {
+  min-height: 1lh;
+}
+
+/* Tempo takes over the main area (spec §7). */
+.tempo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.tempo h2,
+.tempo h3 {
+  margin: 0;
+}
+
+.metronome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

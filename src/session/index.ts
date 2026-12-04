@@ -1,5 +1,7 @@
 /** The session between the codec and the UI. */
 export type { Action } from './actions.ts';
+export { METRONOME_KEY } from './metronome.ts';
+export { TEMPO_TIMING, type TempoHow } from './tempo.ts';
 export { FrameLog, parseLog, type LogEntry } from './log.ts';
 export {
   parsePresetFile,

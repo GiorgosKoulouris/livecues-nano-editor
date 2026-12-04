@@ -326,3 +326,58 @@ test('Moves a dragged Preset, and offers the others in a row menu', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Copy to slot 02?' })).toBeVisible();
   await expectNoAxeViolations(page);
 });
+
+test('assigns a Preset to a Footswitch Slot', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  const strip = page.getByRole('region', { name: 'Footswitches' });
+
+  await strip.getByRole('button', { name: /^B2 / }).click();
+  const dialog = page.getByRole('dialog', { name: 'Assign Footswitch Slot B2' });
+  await dialog.getByRole('combobox', { name: 'Preset' }).click();
+  await page.getByRole('option', { name: /^05 / }).click();
+  await matches(page, 'footswitch.png');
+
+  await dialog.getByRole('button', { name: 'Assign EXP' }).click();
+  await expect(strip.getByRole('button', { name: /^B2 05 / })).toBeVisible();
+});
+
+test('opens the Tuner from the pedal, follows the drifting note and closes with Esc', async ({
+  page,
+}) => {
+  await openDemo(page);
+  await page.evaluate(() => (window as unknown as DemoWindow).nanoEditorDemo.device.setTuner(true));
+  const needle = page.getByRole('meter', { name: 'Cents' });
+  await expect(page.getByTestId('tuner-note')).toHaveText('E');
+  const first = await needle.getAttribute('aria-valuenow');
+  await expect(needle).not.toHaveAttribute('aria-valuenow', first!);
+
+  // The note drifts, so its needle and cents are masked.
+  await loadFonts(page);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('tuner.png', {
+    mask: [page.getByTestId('version'), needle, page.getByTestId('tuner-cents')],
+  });
+  await expectNoAxeViolations(page);
+
+  await page.keyboard.press('Escape');
+  await expect(needle).toBeHidden();
+  await expect(page.getByRole('slider', { name: 'Gain' })).toBeVisible();
+});
+
+test('opens the Tempo panel with the Metronome and closes it with Esc', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Tempo' }).click();
+  await expect(page.getByRole('slider', { name: 'BPM' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Metronome' })).toBeVisible();
+
+  await loadFonts(page);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('tempo.png', { mask: [page.getByTestId('version')] });
+  await expectNoAxeViolations(page);
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('slider', { name: 'Gain' })).toBeVisible();
+});

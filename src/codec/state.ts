@@ -83,7 +83,23 @@ export type Library = {
   userIrs: readonly string[];
 };
 
+export type Tuner = {
+  on: boolean;
+  /** A4 in Hz. */
+  reference: number;
+  /** The output is muted while tuning. */
+  muted: boolean;
+  /** `null` while off, and while the pedal names no note. */
+  reading: { note: string; cents: number; centered: boolean } | null;
+};
+
+/** What the user sets of the Tuner. */
+export type TunerSettings = Partial<Pick<Tuner, 'reference' | 'muted'>>;
+
 export type NanoCortexState = {
+  tuner: Tuner;
+  /** As the last dump said. */
+  tempoScreen: { open: boolean; externalClock: boolean };
   firmware: string | null;
   serial: string | null;
   /** The 64 Preset names; this and the two slot lists are `null` until a dump brings them. */
@@ -110,6 +126,8 @@ export type Input =
   | { readTimedOut: true };
 
 export const initialState = (): NanoCortexState => ({
+  tuner: { on: false, reference: 440, muted: false, reading: null },
+  tempoScreen: { open: false, externalClock: false },
   firmware: null,
   serial: null,
   presetNames: null,
@@ -408,6 +426,31 @@ function withCurrentCab(before: NanoCortexState, after: NanoCortexState): NanoCo
   return same ? after : { ...after, cabSettings: null };
 }
 
+/** The pedal switched its Tuner, or echoes the editor doing so. */
+function tunerAfterMode(before: Tuner, value: MessageValue<typeof T.TunerMode>): Tuner {
+  // The pedal leaves out what is false, so a missing `on` is off.
+  const { on = false, reference = before.reference, muted = before.muted } = value;
+  return { on, reference, muted, reading: on ? before.reading : null };
+}
+
+/** Zero values are left out. `valid` is not reliable, so only note and cents count (DrD85). */
+function readingFrom({
+  note,
+  cents = 0,
+  centered = false,
+}: MessageValue<typeof T.TunerMetering>): Tuner['reading'] {
+  return note ? { note, cents: Number.isFinite(cents) ? cents : 0, centered } : null;
+}
+
+/** While the Tuner is closed, the dumps keep its settings current. */
+function tunerAfterDump(before: Tuner, dump: MessageValue<typeof T.StateResponse>): Tuner {
+  if (before.on) return before;
+  const reference = dump.tunerReference || before.reference;
+  const muted = dump.tunerMuted ?? false;
+  const same = reference === before.reference && muted === before.muted;
+  return same ? before : { ...before, reference, muted };
+}
+
 /**
  * The state after one frame. Sent writes do not change the Loaded Preset, which
  * follows only what the pedal reports. Throws `CodecError` on a malformed frame.
@@ -431,7 +474,19 @@ function afterReceived(state: NanoCortexState, message: DecodedMessage): NanoCor
       const loadedPreset = fromDump(message.value, firmware, before);
       const changed = before ? changedBlocks(before, loadedPreset) : [];
       const pendingReads = staleReads(state.pendingReads, changed);
-      return { ...state, ...listsFrom(message.value, state), firmware, loadedPreset, pendingReads };
+      const tuner = tunerAfterDump(state.tuner, message.value);
+      const lists = listsFrom(message.value, state);
+      const { tempoScreenActive: open = false, externalMidiClock: externalClock = false } =
+        message.value;
+      const tempoScreen = { open, externalClock };
+      return { ...state, ...lists, tuner, tempoScreen, firmware, loadedPreset, pendingReads };
+    }
+    case T.TunerMode:
+      return { ...state, tuner: tunerAfterMode(state.tuner, message.value) };
+    case T.TunerMetering: {
+      // One that comes after the Tuner closed is of no use.
+      if (!state.tuner.on) return state;
+      return { ...state, tuner: { ...state.tuner, reading: readingFrom(message.value) } };
     }
     case T.DeviceInfoResponse: {
       const { firmware, serial } = message.value;

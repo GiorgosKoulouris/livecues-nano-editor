@@ -1,12 +1,17 @@
 /** What the UI shows. Read it with `useSyncExternalStore(store.subscribe, store.getState)`. */
-import type {
-  CabName,
-  CabSettings,
-  FirmwareSupport,
-  Footswitches,
-  Library,
-  LoadedPreset,
+import {
+  initialState,
+  type CabName,
+  type CabSettings,
+  type FirmwareSupport,
+  type Footswitches,
+  type Library,
+  type LoadedPreset,
+  type Metronome,
+  type Tuner,
 } from '../codec/index.ts';
+import { DEFAULT_METRONOME } from './metronome.ts';
+import type { TempoValue } from './tempo.ts';
 import type { TransportErrorKind, TransportState } from './transport.ts';
 
 /** The Loaded Preset's settings; its Unsaved Changes are `EditorState.unsavedChanges`. */
@@ -39,6 +44,15 @@ export type EditorState = {
   cabSlots: readonly CabName[] | null;
   library: Library | null;
   footswitches: Footswitches | null;
+  /** `on`: the Tuner is open, whether the editor or the pedal opened it. */
+  tuner: Tuner;
+  /**
+   * The Loaded Preset's Tempo, or the global one, counting a change on its way.
+   * `externalClock`: an external MIDI clock sets it, so nothing is written.
+   */
+  tempo: (TempoValue & { externalClock: boolean }) | null;
+  /** The editor's copy of the Metronome settings, which the pedal never reports. */
+  metronome: Metronome;
   /** The latest thing to tell the user briefly; `id` tells one from the next. */
   notice: { kind: 'unsavedDiscarded' | 'saveFailed' | 'loadFailed'; id: number } | null;
 };
@@ -58,6 +72,9 @@ export const disconnectedState = (): EditorState => ({
   cabSlots: null,
   library: null,
   footswitches: null,
+  tuner: initialState().tuner,
+  tempo: null,
+  metronome: DEFAULT_METRONOME,
   notice: null,
 });
 

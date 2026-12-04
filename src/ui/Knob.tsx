@@ -13,6 +13,8 @@ import {
   type KnobScale,
 } from './knobValue';
 
+export type CommitBy = 'drag' | 'step' | 'typed';
+
 type KnobProps = KnobScale & {
   /** The legend above the knob, and its accessible name. */
   label: string;
@@ -25,7 +27,7 @@ type KnobProps = KnobScale & {
   /** Every new value, continuously while dragging. */
   onChange: (value: number) => void;
   /** The end of a change: a released drag, or one key, wheel step or typed value. */
-  onCommit?: (value: number) => void;
+  onCommit?: (value: number, by: CommitBy) => void;
 };
 
 /** Pixels of vertical drag for the whole travel, and how much Shift stretches them. */
@@ -87,10 +89,10 @@ export function Knob({
   if (disabled && editing) setEditing(false);
 
   /** A change that is over as soon as it is made. */
-  const set = (next: number) => {
+  const set = (next: number, by: CommitBy = 'step') => {
     if (next === value) return;
     onChange(next);
-    onCommit?.(next);
+    onCommit?.(next, by);
   };
 
   const wheelRest = useRef(0);
@@ -175,7 +177,7 @@ export function Knob({
     if (!current) return;
     drag.current = null;
     setDragging(false);
-    if (current.changed) onCommit?.(current.value);
+    if (current.changed) onCommit?.(current.value, 'drag');
   };
 
   const closeField = () => {
@@ -242,7 +244,7 @@ export function Knob({
           onApply={(entry) => {
             // An untouched field must not round the value to the step grid.
             const next = entry === entryText(value, scale) ? null : parseEntry(entry, scale);
-            if (next !== null) set(next);
+            if (next !== null) set(next, 'typed');
             closeField();
           }}
           onCancel={closeField}

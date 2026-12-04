@@ -26,6 +26,8 @@ import {
   setFxParam,
   setGateEnabled,
   setGateReduction,
+  tunerOff,
+  tunerOn,
   FX_BLOCKS,
   SLOTS_PER_BANK,
   type AmpKnob,
@@ -37,6 +39,7 @@ import {
   type NanoCortexState,
 } from '../codec/index.ts';
 import type { LivePreset } from './store.ts';
+import type { TempoAction } from './tempo.ts';
 import type { WriteJob } from './writeQueue.ts';
 
 export type Action =
@@ -63,7 +66,12 @@ export type Action =
   | { type: 'setFxModel'; block: FxBlock; model: number }
   | { type: 'setFxParam'; block: FxBlock; model: number; param: number; value: number }
   | { type: 'loadCaptureSlot'; slot: number; item: LibraryChoice }
-  | { type: 'loadCabSlot'; slot: number; item: LibraryChoice };
+  | { type: 'loadCabSlot'; slot: number; item: LibraryChoice }
+  /** `live`: the editor opened the Tuner, not the pedal. */
+  | { type: 'tunerOn'; reference: number; muted: boolean; live: boolean }
+  | { type: 'tunerOff' }
+  // These are sequences of writes, which `TempoControl` makes.
+  | TempoAction;
 
 /** The pedal does not echo writes, so this stands in until it reports. */
 export type Prediction = (preset: LivePreset) => LivePreset;
@@ -133,7 +141,7 @@ const cabValue = (key: string, frame: Uint8Array, change: Partial<CabSettings>):
  * for values the protocol cannot carry.
  */
 export function toWrite(
-  action: Action,
+  action: Exclude<Action, TempoAction>,
   pedal: Pick<NanoCortexState, 'firmware' | 'footswitches' | 'captureSlots' | 'cabSlots'>,
 ): Write | null {
   switch (action.type) {
@@ -177,6 +185,8 @@ export function toWrite(
       // Discards Unsaved Changes.
       return {
         frame: assignFootswitch(action.slot, action.index),
+        // The edits made before it must not be merged with any made after.
+        barrier: true,
         unsafe: true,
         discards: true,
         readBack: true,
@@ -276,6 +286,13 @@ export function toWrite(
         readBack: true,
         selectAfter: { type: 'selectCaptureSlot', slot: action.slot },
       };
+    // Neither touches the Loaded Preset. Only the latest settings are of use.
+    case 'tunerOn': {
+      const { reference, muted, live } = action;
+      return { key: 'tuner', barrier: false, frame: tunerOn({ reference, muted, live }) };
+    }
+    case 'tunerOff':
+      return { frame: tunerOff() };
     case 'loadCabSlot':
       return {
         frame: loadCabSlot(action.slot, action.item),

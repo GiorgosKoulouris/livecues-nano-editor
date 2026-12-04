@@ -26,3 +26,6 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - A "Snapshots" list in the menu, to export a Snapshot as a Preset File or restore it as Unsaved Changes (experimental).
 - Import a Preset File into the Loaded Preset as Unsaved Changes (experimental), with warnings where your Nano Cortex differs from the file.
 - Copy the current sound to another slot, Move Presets by dragging, Swap two Presets and Delete a Preset from the Preset list (experimental). Deleting the Loaded Preset keeps a Snapshot first.
+- See which Preset each Footswitch Slot (A1, B1, A2, B2) holds under the Preset list, and assign a Preset to one (experimental).
+- A Tuner key in the top bar, also following the Tuner switched on with a footswitch: note, ±50 cent needle, reference A4 from 400 to 480 Hz and output mute.
+- A Tempo key in the top bar: set the Tempo with a knob, by typing or by tapping, for the Preset or globally; on firmware 2.3 and later, also the Metronome (on or off, volume, time signature, note and sound), which the editor remembers in your browser.
