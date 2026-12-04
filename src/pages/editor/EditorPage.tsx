@@ -16,6 +16,8 @@ import { useBriefNotice } from './useBriefNotice';
 import { useEditorState } from './useEditorState';
 import { useLastCabSlot } from './useLastCabSlot';
 import { useLastCaptureSlot } from './useLastCaptureSlot';
+import { usePresetListActions } from './usePresetListActions';
+import { useSnapshots } from './useSnapshots';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 type EditorPageProps = {
@@ -31,6 +33,8 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
   const state = useEditorState(session);
   const notice = useBriefNotice(state.notice);
   const { guard, dialog } = useUnsavedChangesGuard(session);
+  const snapshots = useSnapshots(session, guard);
+  const listActions = usePresetListActions(session, guard);
   const [stage, setStage] = useState<StageId>('amp');
   const { loadedPreset } = state;
   const lastCaptureSlot = useLastCaptureSlot(loadedPreset);
@@ -39,7 +43,13 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
   return (
     <div className={styles.editor}>
       <title>{t('editor.title')}</title>
-      <TopBar state={state} demo={demo} notice={notice} onDisconnect={() => session.disconnect()} />
+      <TopBar
+        state={state}
+        demo={demo}
+        notice={notice}
+        onSnapshots={snapshots.open}
+        onDisconnect={() => session.disconnect()}
+      />
       {state.connection === 'connected' ? (
         <div className={styles.workspace}>
           <div className={styles.sidebar}>
@@ -49,8 +59,10 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
               loadingPreset={state.loadingPreset}
               unsavedChanges={state.unsavedChanges}
               onLoad={(index) => guard(() => session.perform({ type: 'selectPreset', index }))}
+              onRowAction={listActions.onRowAction}
+              onMove={listActions.onMove}
             />
-            <PresetKeys session={session} />
+            <PresetKeys session={session} guard={guard} />
           </div>
           <main className={styles.main}>
             {loadedPreset && (
@@ -95,6 +107,8 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
         <HelpLink />
       </footer>
       <FirmwareDialog firmware={state.firmware} support={state.support} />
+      {snapshots.dialog}
+      {listActions.dialog}
       {dialog}
     </div>
   );

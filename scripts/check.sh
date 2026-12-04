@@ -3,4 +3,5 @@
 set -e
 cd "$(dirname "$0")/.."
 npm run check
-npm run e2e
+# Playwright's ports are fixed, so worktrees of this repo take turns.
+flock "$(git rev-parse --git-common-dir)/e2e.lock" npm run e2e

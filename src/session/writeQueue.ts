@@ -9,6 +9,8 @@ export type WriteJob = {
   /** Called when the job's turn comes; `null` drops it. */
   frame: () => Uint8Array | null;
   key?: string;
+  /** A live edit of the Loaded Preset: of no use once the pedal changes the Preset. */
+  edit?: boolean;
   /**
    * No later job may replace one from before this one, because the order matters. A
    * job without a key that does not say otherwise is a barrier.
@@ -27,6 +29,7 @@ export type WriteQueueOptions = {
 export class WriteQueue {
   private jobs: WriteJob[] = [];
   private busy = false;
+  private writingEdit = false;
   /** Bumped by `clear`, so that a write still in flight no longer counts. */
   private generation = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +50,15 @@ export class WriteQueue {
   pushFront(job: WriteJob): void {
     this.jobs.unshift(job);
     this.pump();
+  }
+
+  /** Whether a live edit still waits or is being written. */
+  get editing(): boolean {
+    return (this.busy && this.writingEdit) || this.jobs.some((job) => job.edit);
+  }
+
+  dropEdits(): void {
+    this.jobs = this.jobs.filter((job) => !job.edit);
   }
 
   clear(): void {
@@ -76,6 +88,7 @@ export class WriteQueue {
       return;
     }
     this.busy = true;
+    this.writingEdit = !!job.edit;
     const generation = this.generation;
     const done = (error?: unknown) => {
       if (generation !== this.generation) return;

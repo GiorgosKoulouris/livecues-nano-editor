@@ -7,11 +7,13 @@ type DialogProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  /** Shown between the description and the keys. */
+  body?: ReactNode;
   /** The keys that answer the dialog. */
   children?: ReactNode;
 };
 
-export function Dialog({ open, onOpenChange, title, description, children }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, body, children }: DialogProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -27,6 +29,7 @@ export function Dialog({ open, onOpenChange, title, description, children }: Dia
               {description}
             </RadixDialog.Description>
           )}
+          {body}
           {children && <div className={styles.actions}>{children}</div>}
         </RadixDialog.Content>
       </RadixDialog.Portal>

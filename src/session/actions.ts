@@ -156,10 +156,23 @@ export function toWrite(
       return { frame: savePreset(action.index, action.name) };
     case 'renamePreset':
       return { frame: renamePreset(action.index, action.name) };
+    // Either may change what the Loaded Preset's slot holds: read all of it again.
     case 'movePreset':
-      return { frame: movePreset(action.from, action.to), unsafe: true, readBack: true };
+      return {
+        frame: movePreset(action.from, action.to),
+        unsafe: true,
+        readBack: true,
+        rereadFx: FX_BLOCKS,
+        rereadCab: true,
+      };
     case 'deletePreset':
-      return { frame: deletePreset(action.index), unsafe: true, readBack: true };
+      return {
+        frame: deletePreset(action.index),
+        unsafe: true,
+        readBack: true,
+        rereadFx: FX_BLOCKS,
+        rereadCab: true,
+      };
     case 'assignFootswitch':
       // Discards Unsaved Changes.
       return {

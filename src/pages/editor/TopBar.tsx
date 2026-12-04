@@ -6,6 +6,7 @@ import { Lockup } from '../../ui/Lockup';
 import { StateChip } from '../../ui/StateChip';
 import styles from './Editor.module.css';
 import { HelpLink } from './HelpLink';
+import { useExperimentalSwitch } from './useExperimentalSwitch';
 
 function ConnectionChip({ connection, firmware }: EditorState) {
   if (connection === 'disconnected') {
@@ -23,10 +24,12 @@ type TopBarProps = {
   demo: boolean;
   /** A brief message about something that happened on the pedal. */
   notice: string | null;
+  onSnapshots: () => void;
   onDisconnect: () => void;
 };
 
-export function TopBar({ state, demo, notice, onDisconnect }: TopBarProps) {
+export function TopBar({ state, demo, notice, onSnapshots, onDisconnect }: TopBarProps) {
+  const experimentalSwitch = useExperimentalSwitch();
   return (
     <header className={styles.topBar}>
       <h1 className="visually-hidden">{t('editor.heading')}</h1>
@@ -50,6 +53,14 @@ export function TopBar({ state, demo, notice, onDisconnect }: TopBarProps) {
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className={styles.menu} align="end" sideOffset={4}>
+            {experimentalSwitch.item}
+            <Menu.Item
+              className={styles.menuItem}
+              disabled={state.connection !== 'connected'}
+              onSelect={onSnapshots}
+            >
+              {t('editor.snapshots')}
+            </Menu.Item>
             <Menu.Item
               className={styles.menuItem}
               disabled={state.connection === 'disconnected'}
@@ -60,6 +71,7 @@ export function TopBar({ state, demo, notice, onDisconnect }: TopBarProps) {
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
+      {experimentalSwitch.dialog}
     </header>
   );
 }

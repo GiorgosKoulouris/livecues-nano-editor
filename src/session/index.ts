@@ -1,8 +1,25 @@
 /** The session between the codec and the UI. */
 export type { Action } from './actions.ts';
 export { FrameLog, parseLog, type LogEntry } from './log.ts';
+export {
+  parsePresetFile,
+  presetFile,
+  presetFileName,
+  type PresetFile,
+  type PresetFileProblem,
+} from './presetFile.ts';
+export {
+  applySettings,
+  offBlocksToRead,
+  readSettings,
+  type ApplyResult,
+  type ApplyWarning,
+  type MicChange,
+  type PresetSettings,
+} from './presetSettings.ts';
 export { presetNameProblems, type PresetNameProblem } from './presetName.ts';
 export { Session } from './session.ts';
+export { canSnapshot, listSnapshots, keepSnapshots, type StoredSnapshot } from './snapshots.ts';
 export { Store, type EditorState, type LivePreset } from './store.ts';
 export {
   TransportError,

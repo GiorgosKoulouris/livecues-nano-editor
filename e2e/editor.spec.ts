@@ -223,3 +223,106 @@ test.describe('on an untested firmware', () => {
     await matches(page, 'untested-firmware.png');
   });
 });
+
+test('warns before experimental actions are first turned on', async ({ page }) => {
+  await openDemo(page);
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const item = page.getByRole('menuitemcheckbox', { name: 'Experimental actions' });
+
+  // By keyboard throughout.
+  await menu.press('Enter');
+  await expect(item).toBeFocused();
+  await expect(item).toHaveAttribute('aria-checked', 'false');
+  await expectNoAxeViolations(page, { include: '[role="menu"]' });
+  await item.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Turn on experimental actions?' });
+  await expect(dialog).toBeVisible();
+  await matches(page, 'experimental.png');
+
+  await dialog.getByRole('button', { name: 'Turn on' }).press('Enter');
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(item).toHaveAttribute('aria-checked', 'true');
+});
+
+test('keeps a Snapshot of a Save, and restores it', async ({ page }) => {
+  // The Snapshot's date and time are in the picture.
+  await page.clock.setFixedTime(new Date('2026-01-02T10:00:00Z'));
+  await openDemo(page);
+  const gain = page.getByRole('slider', { name: 'Gain' });
+  const before = await gain.getAttribute('aria-valuetext');
+  await gain.press('End');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(row(page, /01 Glass Clean/)).not.toContainText('*');
+
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.click();
+  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Snapshots' }).click();
+  const list = page.getByRole('dialog', { name: 'Snapshots' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await matches(page, 'snapshots.png');
+
+  await list.getByRole('button', { name: 'Restore EXP' }).click();
+  const summary = page.getByRole('dialog', { name: 'Restored “Glass Clean”' });
+  await summary.getByRole('button', { name: 'Close' }).click();
+  await expect(row(page, /01 Glass Clean Unsaved Changes/)).toContainText('*');
+  await expect(gain).toHaveAttribute('aria-valuetext', before!);
+});
+
+test('exports a Preset File and imports it again', async ({ page }) => {
+  await openDemo(page);
+  const menu = page.getByRole('button', { name: 'Menu' });
+  await menu.click();
+  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+
+  await page.getByRole('button', { name: 'Export' }).click();
+  const prompt = page.getByRole('dialog', { name: /Briefly switch on \d FX Blocks/ });
+  await expect(prompt).toBeVisible();
+  await matches(page, 'export.png');
+
+  const download = page.waitForEvent('download');
+  await prompt.getByRole('button', { name: 'Yes' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Glass Clean.nanopreset.json');
+
+  // The off blocks left Unsaved Changes, so the guard comes first.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Import EXP' }).click();
+  await (await chooser).setFiles(await file.path());
+  const guard = page.getByRole('dialog', { name: 'Unsaved Changes' });
+  await guard.getByRole('button', { name: 'Discard' }).click();
+
+  const summary = page.getByRole('dialog', { name: 'Imported “Glass Clean”' });
+  await expect(summary).toBeVisible();
+  await expectNoAxeViolations(page);
+  await summary.getByRole('button', { name: 'Close' }).click();
+  await expect(row(page, /01 Glass Clean Unsaved Changes/)).toContainText('*');
+});
+
+test('Moves a dragged Preset, and offers the others in a row menu', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+
+  await row(page, /^01 Glass Clean/).dragTo(row(page, /^03 Brit Crunch/));
+  await expect(row(page, /^03 Glass Clean/)).toHaveAttribute('aria-current', 'true');
+  await expect(row(page, /^02 Brit Crunch/)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Actions for slot 02' }).click();
+  await expect(page.getByRole('menuitem')).toHaveCount(3);
+  await loadFonts(page);
+  await expect(page).toHaveScreenshot('row-menu.png', { mask: [page.getByTestId('version')] });
+  await expectNoAxeViolations(page, { include: '[role="menu"]' });
+
+  await page.getByRole('menuitem', { name: 'Copy current sound here EXP' }).click();
+  await expect(page.getByRole('dialog', { name: 'Copy to slot 02?' })).toBeVisible();
+  await expectNoAxeViolations(page);
+});

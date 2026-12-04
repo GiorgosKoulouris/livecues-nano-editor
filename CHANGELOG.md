@@ -20,3 +20,9 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Save the Loaded Preset, also from that warning.
 - Rename the Loaded Preset, with a message for each name rule broken.
 - A warning when your Nano Cortex runs firmware the editor has not been tested with.
+- An "Experimental actions" switch in the menu, off until you turn it on, with a warning the first time to back up in Cortex Cloud.
+- Export the Loaded Preset to a Preset File (.nanopreset.json), with the choice to switch off FX Blocks on briefly to read them.
+- Before each Save the editor keeps a Snapshot of the stored Preset in your browser, the latest 10 for each pedal; a Save that cannot have one asks first.
+- A "Snapshots" list in the menu, to export a Snapshot as a Preset File or restore it as Unsaved Changes (experimental).
+- Import a Preset File into the Loaded Preset as Unsaved Changes (experimental), with warnings where your Nano Cortex differs from the file.
+- Copy the current sound to another slot, Move Presets by dragging, Swap two Presets and Delete a Preset from the Preset list (experimental). Deleting the Loaded Preset keeps a Snapshot first.

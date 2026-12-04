@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LiveCues NanoEditor Preset File (.nanopreset.json), version 1",
+  "description": "One Preset's settings. The editor validates imports against this file; it also checks that each known FX Model is one its FX Block offers, with one value per parameter.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "firmware",
+    "name",
+    "exported",
+    "gate",
+    "capture",
+    "amp",
+    "cabIr",
+    "fxBlocks"
+  ],
+  "properties": {
+    "format": { "const": "livecues-nanoeditor-preset" },
+    "version": { "const": 1 },
+    "firmware": { "type": "string", "description": "The firmware of the pedal it was read from." },
+    "name": { "type": "string", "description": "The Preset's name. An import does not rename." },
+    "exported": { "type": "string", "format": "date-time" },
+    "gate": {
+      "type": "object",
+      "required": ["enabled", "reduction"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "reduction": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percent, whatever the firmware encodes; null if the pedal reported none."
+        }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "required": ["slot", "name", "volumeDb"],
+      "properties": {
+        "slot": {
+          "description": "Capture Slot 1-25, \"library\" for one taken straight from the Library, null for bypass.",
+          "anyOf": [
+            { "type": "integer", "minimum": 1, "maximum": 25 },
+            { "const": "library" },
+            { "type": "null" }
+          ]
+        },
+        "name": { "type": ["string", "null"] },
+        "volumeDb": { "type": "number", "minimum": -24, "maximum": 12 }
+      }
+    },
+    "amp": {
+      "type": "object",
+      "description": "Raw values.",
+      "required": ["gain", "bass", "mid", "treble", "level"],
+      "properties": {
+        "gain": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "bass": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "mid": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "treble": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "level": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+    "cabIr": {
+      "type": "object",
+      "required": ["slot", "name", "fullName", "level", "highPass", "lowPass"],
+      "properties": {
+        "slot": {
+          "description": "Cab Slot 1-5, \"library\" for one taken straight from the Library, null for bypass.",
+          "anyOf": [
+            { "type": "integer", "minimum": 1, "maximum": 5 },
+            { "const": "library" },
+            { "type": "null" }
+          ]
+        },
+        "name": { "type": ["string", "null"] },
+        "fullName": { "type": ["string", "null"] },
+        "level": { "type": ["number", "null"], "minimum": -96, "maximum": 12, "description": "dB" },
+        "highPass": {
+          "type": ["number", "null"],
+          "minimum": 20,
+          "maximum": 800,
+          "description": "Hz"
+        },
+        "lowPass": {
+          "type": ["number", "null"],
+          "minimum": 1000,
+          "maximum": 20000,
+          "description": "Hz"
+        },
+        "factory": {
+          "type": "object",
+          "description": "Factory cabs only.",
+          "required": ["mic", "position"],
+          "properties": {
+            "mic": { "type": "string" },
+            "position": { "type": "integer", "minimum": 1, "maximum": 6 }
+          }
+        }
+      }
+    },
+    "fxBlocks": {
+      "type": "object",
+      "description": "An FX Block that is left out stays as it is on import.",
+      "properties": {
+        "pre1": { "$ref": "#/$defs/fxBlock" },
+        "pre2": { "$ref": "#/$defs/fxBlock" },
+        "post1": { "$ref": "#/$defs/fxBlock" },
+        "post2": { "$ref": "#/$defs/fxBlock" },
+        "post3": { "$ref": "#/$defs/fxBlock" }
+      }
+    }
+  },
+  "$defs": {
+    "fxBlock": {
+      "type": "object",
+      "required": ["model", "enabled"],
+      "properties": {
+        "model": { "type": "integer", "minimum": 0, "description": "The FX Model's id." },
+        "modelName": { "type": "string", "description": "For people; not read." },
+        "enabled": { "type": "boolean" },
+        "values": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "In wire order and display units, the option index of a choice. Left out for an FX Block that was off and not read."
+        },
+        "display": {
+          "type": "object",
+          "description": "The values as the editor shows them, by parameter name; for people, not read."
+        }
+      }
+    }
+  }
+}

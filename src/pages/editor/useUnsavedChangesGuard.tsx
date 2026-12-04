@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { Session } from '../../session';
+import { canSnapshot, type Session } from '../../session';
 import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
 import { Key } from '../../ui/Key';
@@ -48,7 +48,11 @@ export function useUnsavedChangesGuard(session: Session): {
       open={pending !== null}
       onOpenChange={(open) => !open && !saving && answer()}
       title={t('guard.title')}
-      description={t('guard.description')}
+      description={
+        pending && !canSnapshot(session, pending.index)
+          ? `${t('guard.description')} ${t('save.noSnapshot')}`
+          : t('guard.description')
+      }
     >
       <Key disabled={saving} onClick={() => answer()}>
         {t('guard.cancel')}

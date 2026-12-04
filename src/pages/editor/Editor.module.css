@@ -34,13 +34,22 @@
   color: var(--legend);
 }
 
+/* A switch's state stands at the far side. */
 .menuItem {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
   padding: var(--space-2) var(--space-3);
   cursor: pointer;
 }
 
 .menuItem[data-highlighted] {
   background: var(--key-hover);
+}
+
+/* Legend Dim is too faint on the highlight. */
+.menuItem[data-highlighted] > span {
+  color: var(--legend);
 }
 
 .menuItem[data-disabled] {
@@ -342,4 +351,76 @@
 button.paramKey[aria-checked='true'] {
   background: var(--legend);
   color: var(--chassis);
+}
+
+.fileNotes {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-4);
+  color: var(--warn-cream);
+}
+
+/* With its EXP legend a key is wider than half the sidebar. */
+.wideKey {
+  grid-column: 1 / -1;
+}
+
+.snapshots {
+  max-height: 50vh;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.snapshots li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The name has its own line, over the slot, the time and the keys. */
+.snapshotName {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Slot numbers and times are readouts. */
+.snapshots li > .readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.snapshotKeys {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* A Preset's row, with its menu key where Experimental Actions are on. */
+.row {
+  display: flex;
+  align-items: stretch;
+}
+
+.row .preset {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowMenu {
+  padding-block: 0;
+}
+
+/* Where a dragged Preset would go. */
+.dropTarget {
+  outline: 2px solid var(--legend);
+  outline-offset: -2px;
+}
+
+.dragHint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
 }
