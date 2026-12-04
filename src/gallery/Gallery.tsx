@@ -168,7 +168,7 @@ export function Gallery() {
             label="Volume"
             initial={3}
             min={-24}
-            max={24}
+            max={12}
             step={0.5}
             format={decibels}
             bipolar

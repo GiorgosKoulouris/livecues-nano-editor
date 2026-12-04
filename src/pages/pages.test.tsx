@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { DemoDevice } from '../demo/device';
+import { Session } from '../session';
 import { EditorPage } from './editor/EditorPage';
 import { HelpPage } from './help/HelpPage';
 import { LandingPage } from './landing/LandingPage';
 
-describe('placeholder pages', () => {
+describe('pages', () => {
   it('shows the name and tagline on the landing page', () => {
     render(<LandingPage />);
     expect(screen.getByRole('heading', { name: 'LiveCues NanoEditor' })).toBeInTheDocument();
@@ -14,8 +16,9 @@ describe('placeholder pages', () => {
   });
 
   it('headlines the editor page', () => {
-    render(<EditorPage />);
-    expect(screen.getByRole('heading', { name: 'Editor' })).toBeInTheDocument();
+    const session = new Session(new DemoDevice());
+    render(<EditorPage session={session} demo supported onTryDemo={() => {}} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Editor' })).toBeInTheDocument();
   });
 
   it('headlines the help page', () => {

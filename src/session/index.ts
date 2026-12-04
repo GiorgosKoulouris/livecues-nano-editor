@@ -2,7 +2,7 @@
 export type { Action } from './actions.ts';
 export { FrameLog, parseLog, type LogEntry } from './log.ts';
 export { Session } from './session.ts';
-export { Store, type EditorState } from './store.ts';
+export { hasUnsavedChanges, Store, type EditorState } from './store.ts';
 export {
   TransportError,
   type DeviceTransport,

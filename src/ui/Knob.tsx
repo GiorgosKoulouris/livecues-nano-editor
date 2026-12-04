@@ -19,7 +19,7 @@ type KnobProps = KnobScale & {
   /** In raw units, as are min, max and step. */
   value: number;
   format?: Formatter;
-  /** Draws the value arc from the centre of the travel. */
+  /** Draws the value arc from zero in display units, wherever that sits on the travel. */
   bipolar?: boolean;
   disabled?: boolean;
   /** Every new value, continuously while dragging. */
@@ -188,7 +188,7 @@ export function Knob({
   };
 
   const position = valueToPosition(value, scale);
-  const origin = bipolar ? 0.5 : 0;
+  const origin = bipolar ? valueToPosition(mapping ? mapping.fromDisplay(0) : 0, scale) : 0;
   const angle = angleAt(position);
 
   return (

@@ -34,7 +34,7 @@ import {
 } from '../codec/index.ts';
 import { toWrite, type Action } from './actions.ts';
 import { FrameLog } from './log.ts';
-import { disconnectedState, Store } from './store.ts';
+import { disconnectedState, hasUnsavedChanges, Store } from './store.ts';
 import { TransportError, type DeviceTransport, type TransportErrorKind } from './transport.ts';
 import { WriteQueue } from './writeQueue.ts';
 
@@ -62,6 +62,8 @@ type Outstanding = {
   kind: ReadKind;
   /** `changes` when it was asked for. */
   asked: number;
+  /** The session's `editCount` when it was asked for. */
+  editCount: number;
   attempt: number;
   block?: FxBlock;
   cab?: string;
@@ -108,6 +110,9 @@ export class Session {
   /** Counts what may have switched FX Blocks, and how far a state dump has caught up. */
   private changes = 0;
   private confirmed = 0;
+  /** Counts the user's edits, and how far a state dump has caught up. */
+  private editCount = 0;
+  private reportedEditCount = 0;
   /** Reads wait for this, so that writes and pedal changes can settle. */
   private quiet: ReturnType<typeof setTimeout> | undefined;
   private keepAliveTimer: ReturnType<typeof setInterval> | undefined;
@@ -164,13 +169,19 @@ export class Session {
     const write = toWrite(action, this.pedal);
     if (!write) return false;
     this.log.event('action', action);
-    const { frame, key, barrier, unsafe, readBack, rereadFx, rereadCab } = write;
+    const { frame, key, barrier, unsafe, edits, discards, readBack, rereadFx, rereadCab } = write;
     if (unsafe) this.changes++;
+    if (edits) {
+      this.editCount++;
+      this.store.set({ unreportedEdit: true });
+    }
+    if (discards) this.forgetEdits();
     // Before the write goes out, so that no read slips in ahead of the quiet time.
     if (readBack) this.readSoon('state', TIMING.readBack);
     rereadFx?.forEach((block) => this.wantedFx.add(block));
     if (rereadCab) this.wanted.add('cabSettings');
     this.queue.push({ key, barrier, frame: () => frame });
+    if (action.type === 'selectPreset') this.store.set({ loadingPreset: action.index });
     return true;
   }
 
@@ -219,10 +230,12 @@ export class Session {
     switch (signal.kind) {
       case 'presetChanged':
         this.queue.pushFront({ frame: ackPresetChange });
-        if (before.loadedPreset?.unsavedChanges) {
+        // The store still holds the Preset that the pedal has just left.
+        if (before.loadedPreset && hasUnsavedChanges(this.store.getState())) {
           this.log.event('unsavedDiscarded', { index: before.loadedPreset.index });
           this.store.set({ notice: { kind: 'unsavedDiscarded', id: ++this.notices } });
         }
+        this.forgetEdits();
         this.changes++;
         this.readSoon('state', TIMING.pedalChange);
         break;
@@ -262,6 +275,8 @@ export class Session {
       cabSlots,
       library,
       footswitches,
+      ...(this.confirmed === this.changes && { loadingPreset: null }),
+      ...(this.reportedEditCount === this.editCount && { unreportedEdit: false }),
     });
   }
 
@@ -275,6 +290,7 @@ export class Session {
     clearTimeout(read.timer);
     this.outstanding = null;
     if (to === 'state') {
+      this.reportedEditCount = read.editCount;
       if (read.asked === this.changes) this.confirmed = read.asked;
       else this.wanted.add('state');
     }
@@ -284,6 +300,12 @@ export class Session {
       this.pedal = { ...this.pedal, cabSettings: null };
       this.wanted.add('cabSettings');
     }
+  }
+
+  /** The Unsaved Changes are gone, so no dump is waited for on their account. */
+  private forgetEdits(): void {
+    this.reportedEditCount = this.editCount;
+    this.store.set({ unreportedEdit: false });
   }
 
   private readSoon(kind: StateRead, delay: number): void {
@@ -330,7 +352,8 @@ export class Session {
   }
 
   private read(kind: ReadKind, about: Partial<Outstanding> = {}): void {
-    const read: Outstanding = { attempt: 1, ...about, kind, asked: this.changes };
+    const asked = { asked: this.changes, editCount: this.editCount };
+    const read: Outstanding = { attempt: 1, ...about, kind, ...asked };
     this.outstanding = read;
     this.queue.push({
       barrier: false,
@@ -426,6 +449,7 @@ export class Session {
     this.fxFailures.clear();
     this.pedal = initialState();
     this.changes = this.confirmed = 0;
+    this.editCount = this.reportedEditCount = 0;
     this.store.set({ ...disconnectedState(), error });
     this.transport.disconnect();
   }

@@ -1,0 +1,189 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DemoDevice, type DemoOptions } from '../../demo/device';
+import { Session } from '../../session';
+import { EditorPage } from './EditorPage';
+
+const sessions: Session[] = [];
+beforeEach(() => localStorage.clear());
+afterEach(() => sessions.splice(0).forEach((session) => session.disconnect()));
+
+function open(options: DemoOptions & { demo?: boolean; supported?: boolean } = {}) {
+  const { demo = true, supported = true, ...device } = options;
+  const pedal = new DemoDevice(device);
+  const session = new Session(pedal);
+  sessions.push(session);
+  const onTryDemo = vi.fn();
+  render(<EditorPage session={session} demo={demo} supported={supported} onTryDemo={onTryDemo} />);
+  return { pedal, session, onTryDemo, user: userEvent.setup() };
+}
+
+async function connected(options?: DemoOptions) {
+  const editor = open(options);
+  await editor.user.click(screen.getByRole('button', { name: 'Connect' }));
+  await screen.findByRole('button', { name: /01 Glass Clean/ });
+  // The Signal Chain follows the dump of the Loaded Preset.
+  await screen.findByRole('button', { name: /^Amp/ });
+  return editor;
+}
+
+const row = (name: RegExp) =>
+  within(screen.getByRole('navigation', { name: 'Presets' })).getByRole('button', { name });
+const edit = (session: Session) =>
+  act(() => void session.perform({ type: 'setAmpKnob', knob: 'gain', raw: 200 }));
+const unsaved = () => screen.findByRole('button', { name: /Unsaved Changes/ });
+
+describe('Connect screen', () => {
+  it('offers Connect, the Cortex Cloud reminder and the demo', async () => {
+    const { user, onTryDemo } = open({ demo: false });
+    expect(screen.getByRole('button', { name: 'Connect' })).toHaveAttribute('data-variant', 'lit');
+    expect(screen.getByText(/Close Cortex Cloud first/)).toBeInTheDocument();
+    expect(screen.getByText('Disconnected')).toBeInTheDocument();
+    expect(screen.queryByText('Demo')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try the Demo' }));
+    expect(onTryDemo).toHaveBeenCalled();
+  });
+
+  it('explains an unsupported browser and offers only the demo', () => {
+    open({ demo: false, supported: false });
+    expect(screen.getByText(/Chrome or Edge on desktop/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try the Demo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
+  });
+});
+
+describe('connected editor', () => {
+  it('shows the firmware, DEMO, 64 Presets and the Loaded Preset', async () => {
+    await connected();
+    expect(screen.getByText('Connected · fw 2.3.0')).toBeInTheDocument();
+    expect(screen.getByText('Demo')).toBeInTheDocument();
+    const rows = within(screen.getByRole('navigation', { name: 'Presets' }));
+    expect(rows.getAllByRole('button')).toHaveLength(64);
+    expect(row(/01 Glass Clean/)).toHaveAttribute('aria-current', 'true');
+    const [help] = screen.getAllByRole('link', { name: 'Help' });
+    expect(help).toHaveAttribute('href', '/help/');
+  });
+
+  it('shows the Signal Chain with Amp selected, and selects another stage', async () => {
+    const { user } = await connected();
+    const strip = within(screen.getByRole('list', { name: 'Signal Chain' }));
+    expect(strip.getAllByRole('button').map((key) => key.textContent)).toEqual([
+      expect.stringMatching(/^Gate.*Off/),
+      expect.stringMatching(/^CompressorPre FX 1Opto Comp \(M\).*On/),
+      expect.stringMatching(/Pre FX 2.*Off/),
+      expect.stringMatching(/^Capture.*On/),
+      expect.stringMatching(/^Amp.*On/),
+      expect.stringMatching(/^Cab\/IR.*On/),
+      expect.stringMatching(/^ModulationPost FX 1Chief CE2W.*Off/),
+      expect.stringMatching(/Post FX 2.*Off/),
+      expect.stringMatching(/^Delay\/ReverbPost FX 3Mind Hall.*On/),
+    ]);
+    const amp = strip.getByRole('button', { name: /^Amp/ });
+    const gate = strip.getByRole('button', { name: /^Gate/ });
+    expect(amp).toHaveAttribute('aria-current', 'true');
+    await user.click(gate);
+    expect(gate).toHaveAttribute('aria-current', 'true');
+    expect(amp).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('heading', { name: 'Gate' })).toBeInTheDocument();
+  });
+
+  it('loads a Preset on a click', async () => {
+    const { user } = await connected();
+    await user.click(row(/02 Edge of Breakup/));
+    await vi.waitFor(() =>
+      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+    );
+  });
+
+  it('takes a click on the old row while another Preset is still loading', async () => {
+    const { user, session } = await connected();
+    await user.click(row(/02 Edge of Breakup/));
+    await user.click(row(/01 Glass Clean/));
+    await vi.waitFor(() => expect(session.store.getState().loadingPreset).toBeNull(), {
+      timeout: 3000,
+    });
+    expect(session.store.getState().loadedPreset?.index).toBe(0);
+  });
+
+  it('disconnects from the menu', async () => {
+    const { user } = await connected();
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Disconnect' }));
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+    expect(screen.getByText('Disconnected')).toBeInTheDocument();
+  });
+
+  it('says why the connection ended', async () => {
+    const { pedal } = await connected();
+    act(() => pedal.drop());
+    expect(screen.getByRole('alert')).toHaveTextContent('connection to the pedal was lost');
+  });
+});
+
+describe('Unsaved Changes guard', () => {
+  it('asks before loading another Preset, and Cancel keeps the changes', async () => {
+    const { user, session } = await connected();
+    edit(session);
+    expect(await unsaved()).toBe(row(/01 Glass Clean/));
+    await user.click(row(/02 Edge of Breakup/));
+    const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
+    expect(dialog.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(session.store.getState().loadedPreset?.index).toBe(0);
+  });
+
+  it('loads the Preset on Discard', async () => {
+    const { user, session } = await connected();
+    edit(session);
+    await unsaved();
+    await user.click(row(/02 Edge of Breakup/));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    await vi.waitFor(() =>
+      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+    );
+    expect(screen.queryByText(/discarded on the pedal/)).not.toBeInTheDocument();
+  });
+
+  it('is dropped when the pedal changes the Preset meanwhile', async () => {
+    const { user, session, pedal } = await connected();
+    edit(session);
+    await unsaved();
+    await user.click(row(/03 Brit Crunch/));
+    act(() => pedal.pressFootswitch('b1'));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('Preset changes on the pedal', () => {
+  it('follows them and says that changes were discarded', async () => {
+    const { session, pedal } = await connected();
+    edit(session);
+    await unsaved();
+    act(() => pedal.pressFootswitch('b1'));
+    expect(await screen.findByText('Unsaved changes discarded on the pedal')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+    );
+    expect(session.log.export()).toContain('unsavedDiscarded');
+  });
+});
+
+describe('untested firmware', () => {
+  it('warns, and shows the dialog once per version', async () => {
+    // Not `connected`: the dialog hides the rows behind it.
+    const first = open({ firmware: '9.9.9' });
+    await first.user.click(screen.getByRole('button', { name: 'Connect' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Untested firmware' });
+    expect(dialog).toHaveTextContent('9.9.9');
+    await first.user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Untested firmware: editing may misbehave')).toBeInTheDocument();
+
+    await first.user.click(screen.getByRole('button', { name: 'Menu' }));
+    await first.user.click(screen.getByRole('menuitem', { name: 'Disconnect' }));
+    await first.user.click(screen.getByRole('button', { name: 'Connect' }));
+    await screen.findByText('Connected · fw 9.9.9');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

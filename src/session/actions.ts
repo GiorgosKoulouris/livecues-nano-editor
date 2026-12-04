@@ -65,13 +65,22 @@ export type Write = Omit<WriteJob, 'frame'> & {
   frame: Uint8Array;
   /** May change which FX Blocks are on, so none is read before the next state dump. */
   unsafe?: boolean;
+  /** Changes the Loaded Preset's live settings, leaving Unsaved Changes. */
+  edits?: boolean;
+  /** Gives up the Loaded Preset's Unsaved Changes. */
+  discards?: boolean;
   /** The pedal does not echo writes: read the state again once they settle. */
   readBack?: boolean;
   rereadFx?: readonly FxBlock[];
   rereadCab?: boolean;
 };
 
-const edit = (key: string, frame: Uint8Array): Write => ({ key, frame, readBack: true });
+const edit = (key: string, frame: Uint8Array): Write => ({
+  key,
+  frame,
+  edits: true,
+  readBack: true,
+});
 const cabEdit = (key: string, frame: Uint8Array): Write => ({
   ...edit(key, frame),
   rereadCab: true,
@@ -93,6 +102,7 @@ export function toWrite(
         barrier: true,
         frame: selectPreset(action.index, pedal.footswitches ?? none),
         unsafe: true,
+        discards: true,
         readBack: true,
         // Loading the same Preset again brings back its stored values.
         rereadFx: FX_BLOCKS,
@@ -113,6 +123,7 @@ export function toWrite(
       return {
         frame: assignFootswitch(action.slot, action.index),
         unsafe: true,
+        discards: true,
         readBack: true,
         rereadFx: FX_BLOCKS,
         rereadCab: true,
@@ -160,7 +171,8 @@ export function toWrite(
       return { ...edit(key, frame), rereadFx: [action.block] };
     }
     case 'loadCaptureSlot':
-      return { frame: loadCaptureSlot(action.slot, action.item), readBack: true };
+      // The pedal reports Unsaved Changes for a Capture, not for a Cab/IR.
+      return { frame: loadCaptureSlot(action.slot, action.item), edits: true, readBack: true };
     case 'loadCabSlot':
       return {
         frame: loadCabSlot(action.slot, action.item),

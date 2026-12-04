@@ -14,3 +14,6 @@ dist/
 coverage/
 playwright-report/
 test-results/
+
+# Community protocol sources (scripts/fetch-references.sh)
+.references/

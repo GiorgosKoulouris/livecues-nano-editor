@@ -24,6 +24,13 @@ export type EditorState = {
    */
   loadedPreset: LoadedPreset | null;
   cabSettings: CabSettings | null;
+  /**
+   * The user edited the Loaded Preset and no state dump asked for since has answered,
+   * so `loadedPreset` may not show the edit or its Unsaved Changes yet.
+   */
+  unreportedEdit: boolean;
+  /** The Preset the user asked for, until a dump confirms what is loaded. */
+  loadingPreset: number | null;
   captureSlots: readonly string[] | null;
   cabSlots: readonly CabName[] | null;
   library: Library | null;
@@ -31,6 +38,10 @@ export type EditorState = {
   /** The latest thing to tell the user briefly; `id` tells one from the next. */
   notice: { kind: 'unsavedDiscarded'; id: number } | null;
 };
+
+/** Unsaved Changes, counting an edit the pedal has not reported on yet. */
+export const hasUnsavedChanges = ({ loadedPreset, unreportedEdit }: EditorState): boolean =>
+  loadedPreset !== null && (loadedPreset.unsavedChanges || unreportedEdit);
 
 export const disconnectedState = (): EditorState => ({
   connection: 'disconnected',
@@ -41,6 +52,8 @@ export const disconnectedState = (): EditorState => ({
   presetNames: null,
   loadedPreset: null,
   cabSettings: null,
+  unreportedEdit: false,
+  loadingPreset: null,
   captureSlots: null,
   cabSlots: null,
   library: null,

@@ -4,6 +4,11 @@
 
 Ask the user every question through the `AskUserQuestion` tool: clarifying questions, confirmations, choices between options, and drafts awaiting approval. Put independent questions in one call. Keep plain reply text for statements and results; a question there has no structured answer.
 
+## Checks and references
+
+- Full check, before calling work done: `sh scripts/check.sh` (`npm run check` plus Playwright, about two minutes).
+- Community protocol sources (spec §2): `sh scripts/fetch-references.sh` puts them in `.references/`. Read them there.
+
 ## Agent skills
 
 ### Issue tracker

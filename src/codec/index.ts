@@ -55,6 +55,7 @@ export {
   type Metronome,
 } from './commands.ts';
 export { CodecError } from './errors.ts';
+export { CAPTURE_DB, captureDbToRaw } from './values.ts';
 export { firmwareSupport, type FirmwareSupport } from './firmware.ts';
 export { messageName, readSignal, type Signal } from './signals.ts';
 export { Reassembler } from './frame.ts';
@@ -77,6 +78,7 @@ export {
 export {
   initialState,
   next,
+  SLOTS_PER_BANK,
   type CabName,
   type CabSettings,
   type Library,

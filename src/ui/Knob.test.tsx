@@ -213,18 +213,23 @@ describe('Knob', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('draws its arc from the start of the travel, or from the centre when bipolar', () => {
+  it('draws its arc from the start of the travel, or from zero when bipolar', () => {
     const arc = (props: Props) => {
       const { container, unmount } = setup(props);
       const d = container.querySelector('[data-part="arc"]')?.getAttribute('d');
       unmount();
       return d;
     };
-    // From -135° (lower left) or from 0° (the top) of a circle around 32,32.
+    // From -135° (lower left) of a circle around 32,32.
     expect(arc({ value: 100 })).toMatch(/^M 13\.62 50\.38 A/);
-    expect(arc({ value: 100, bipolar: true })).toMatch(/^M 32 6 A/);
-    expect(arc({ value: 0, bipolar: true })).toMatch(/ 32 6$/);
-    expect(arc({ value: 50, bipolar: true })).toBeUndefined();
     expect(arc({ value: 0 })).toBeUndefined();
+    // Zero of −24…+12 is two thirds round: +45°, upper right.
+    const volume = { min: -24, max: 12, bipolar: true };
+    expect(arc({ ...volume, value: 12 })).toMatch(/^M 50\.38 13\.62 A/);
+    expect(arc({ ...volume, value: -24 })).toMatch(/ 50\.38 13\.62$/);
+    expect(arc({ ...volume, value: 0 })).toBeUndefined();
+    // Zero in display units, where there is a mapping: raw 25 here.
+    const mapping = { toDisplay: (raw: number) => raw - 25, fromDisplay: (v: number) => v + 25 };
+    expect(arc({ value: 25, mapping, bipolar: true })).toBeUndefined();
   });
 });
