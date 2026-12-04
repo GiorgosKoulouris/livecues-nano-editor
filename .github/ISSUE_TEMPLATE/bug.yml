@@ -1,0 +1,26 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Editor version
+      description: Shown at the foot of every page.
+  - type: input
+    attributes:
+      label: Nano Cortex firmware
+      description: Or "Demo".
+  - type: input
+    attributes:
+      label: Browser and operating system
+  - type: textarea
+    attributes:
+      label: Log
+      description: '"Copy log" in the editor menu. Look through it before you paste it: this issue is public.'
+      render: text
