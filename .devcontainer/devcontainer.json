@@ -1,0 +1,32 @@
+{
+    "name": "NanoEditor Development",
+    "dockerComposeFile": "docker-compose.yml",
+    "service": "dev",
+    "workspaceFolder": "/workspace",
+    "shutdownAction": "stopCompose",
+    "remoteUser": "node",
+    "updateRemoteUserUID": true,
+    "postCreateCommand": "bash .devcontainer/post-create.sh",
+    "features": {
+        "ghcr.io/devcontainers/features/github-cli:1": {}
+    },
+    // Open http://localhost:5173 in Chrome or Edge on Windows: localhost counts as a secure
+    // context, so Web Bluetooth reaches the Nano Cortex paired with Windows.
+    "forwardPorts": [5173, 4173],
+    "portsAttributes": {
+        "5173": { "label": "Vite dev", "onAutoForward": "notify" },
+        "4173": { "label": "Vite preview", "onAutoForward": "silent" }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "anthropic.claude-code",
+                "dbaeumer.vscode-eslint",
+                "esbenp.prettier-vscode",
+                "ms-playwright.playwright",
+                "vitest.explorer",
+                "EditorConfig.EditorConfig"
+            ]
+        }
+    }
+}

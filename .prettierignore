@@ -1,0 +1,14 @@
+dist/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+skills-lock.json
+.claude/
+.scratch/
+.devcontainer/
+# Hand-written prose
+GLOSSARY.md
+CLAUDE.md
+CHANGELOG.md
+docs/

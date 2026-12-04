@@ -1,0 +1,30 @@
+# CLAUDE.md
+
+## Asking the user
+
+Ask the user every question through the `AskUserQuestion` tool: clarifying questions, confirmations, choices between options, and drafts awaiting approval. Put independent questions in one call. Keep plain reply text for statements and results; a question there has no structured answer.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded on each issue file's `Status:` line. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+## Branch flow
+
+Branches run dev → stage → main. All commits go on `dev`. `stage` and `main` change only through `/branch-flow promote` and `/branch-flow ship`.
+
+- Groups: 10
+- Changelog: keep-a-changelog
+- Version: package.json
+- Glossary: GLOSSARY.md
+- Release-notes: scripts/changelog-section.sh
+- Ship: push

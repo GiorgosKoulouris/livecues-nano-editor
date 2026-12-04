@@ -1,0 +1,27 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+import { resolveBasePath } from './config/basePath.ts';
+
+export default defineConfig(({ command, isPreview }) => ({
+  base: resolveBasePath(process.env.BASE_PATH, command === 'build' || isPreview === true),
+  appType: 'mpa' as const,
+  plugins: [react()],
+  build: {
+    rolldownOptions: {
+      input: ['index.html', 'editor/index.html', 'help/index.html'],
+    },
+  },
+  server: {
+    watch: { usePolling: process.env.VITE_USE_POLLING === 'true' },
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}', 'config/**/*.test.ts'],
+    setupFiles: ['src/test/setup.ts'],
+    coverage: {
+      provider: 'v8' as const,
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    },
+  },
+}));

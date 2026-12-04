@@ -1,0 +1,26 @@
+services:
+  dev:
+    container_name: nanoeditor-devcontainer
+
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+
+    volumes:
+      - ..:/workspace
+      # The workspace sits on the Windows drive (slow 9p mount). Keep dependencies on Linux storage.
+      - node_modules:/workspace/node_modules
+      - playwright-browsers:/home/node/.cache/ms-playwright
+      - claude-home:/home/node/.claude
+      - ${CLAUDE_SKILLS_DIR:-D:/Projects/Other/ClaudeSkills}:/home/node/.claude/skills
+
+    environment:
+      # File-change events don't cross the Windows mount, so Vite's watcher must poll (see vite.config).
+      VITE_USE_POLLING: "true"
+
+    tty: true
+
+volumes:
+  node_modules:
+  playwright-browsers:
+  claude-home:
