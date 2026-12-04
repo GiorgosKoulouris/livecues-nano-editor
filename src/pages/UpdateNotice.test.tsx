@@ -34,7 +34,7 @@ const WARNING = 'Reloading disconnects your Nano Cortex. Unsaved changes stay on
 
 describe('update notice', () => {
   it.each([
-    ['landing', () => <LandingPage supported />],
+    ['landing', () => <LandingPage situation="ready" />],
     ['editor', () => editor(new Session(new DemoDevice()))],
     ['help', () => <HelpPage />],
   ])('offers the reload on the %s page', async (_name, page) => {

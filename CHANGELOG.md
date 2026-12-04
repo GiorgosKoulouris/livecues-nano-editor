@@ -4,6 +4,17 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- The landing page lists the Prerequisites for connecting, notes under Try the Demo that no pedal is needed, and links to Help.
+
+### Changed
+
+- The backup reminder on the landing page comes before the keys and shows only where you can connect. The note on Experimental Actions is shorter, sits lower and links to Help.
+- Experimental Actions are described as in beta, still under development, on the landing page, when you turn them on and in Help.
+- The landing page says what the editor does and is divided into three zones.
+- On a screen too narrow for the editor (under 1148px), the landing page asks you to open it on a computer and shows its address, with no way into a clipped editor. The unsupported browser message now stands out as a notice.
+
 ### Fixed
 
 - A Save or Delete now waits until the settings for its Snapshot have been read, however long that takes. If some could not be read, it names them and asks first, and the Snapshots list and a restore say what the Snapshot lacks.

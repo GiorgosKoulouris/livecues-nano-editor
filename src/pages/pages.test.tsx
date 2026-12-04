@@ -8,7 +8,7 @@ import { LandingPage } from './landing/LandingPage';
 
 describe('pages', () => {
   it('shows the name and tagline on the landing page', () => {
-    render(<LandingPage supported />);
+    render(<LandingPage situation="ready" />);
     expect(screen.getByRole('heading', { name: 'LiveCues NanoEditor' })).toBeInTheDocument();
     expect(
       screen.getByText('An unofficial editor for the Neural DSP Nano Cortex'),
@@ -27,7 +27,7 @@ describe('pages', () => {
   });
 
   it.each([
-    ['landing', () => <LandingPage supported />],
+    ['landing', () => <LandingPage situation="ready" />],
     [
       'editor',
       () => (

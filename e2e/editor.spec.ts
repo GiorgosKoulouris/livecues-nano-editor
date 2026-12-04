@@ -60,6 +60,8 @@ test('guards Unsaved Changes when loading another Preset', async ({ page }) => {
   await row(page, /03 Brit Crunch/).click();
   const guard = page.getByRole('dialog', { name: 'Unsaved Changes' });
   await expect(guard).toBeVisible();
+  // The Snapshot's reading line goes once the Stored Settings are in.
+  await expect(guard.getByText(/Still reading the settings/)).toBeHidden();
   await matches(page, 'guard.png');
 
   await guard.getByRole('button', { name: 'Discard' }).click();

@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-04T21:25:04+00:00",
+  "title": "Design System: LiveCues NanoEditor",
+  "extensions": {
+    "colorMeta": {
+      "chassis": {
+        "role": "neutral",
+        "displayName": "Chassis",
+        "canonical": "#191a17",
+        "tonalRamp": [
+          "#272825",
+          "#44463e",
+          "#606459",
+          "#7d8273",
+          "#9b9f93",
+          "#b9bcb3",
+          "#d7d9d4",
+          "#f2f3f2"
+        ]
+      },
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar",
+        "canonical": "#141512",
+        "tonalRamp": [
+          "#272824",
+          "#44473d",
+          "#616657",
+          "#7e8471",
+          "#9ca191",
+          "#b9bdb2",
+          "#d7d9d3",
+          "#f2f3f2"
+        ]
+      },
+      "display": {
+        "role": "neutral",
+        "displayName": "Display",
+        "canonical": "#0c0d0b",
+        "tonalRamp": [
+          "#262824",
+          "#42483d",
+          "#5e6656",
+          "#7a8570",
+          "#99a290",
+          "#b8beb2",
+          "#d6dad3",
+          "#f2f3f2"
+        ]
+      },
+      "key": {
+        "role": "neutral",
+        "displayName": "Key",
+        "canonical": "#282a25",
+        "tonalRamp": [
+          "#272825",
+          "#43463e",
+          "#606458",
+          "#7c8273",
+          "#9a9f93",
+          "#b9bcb3",
+          "#d7d9d4",
+          "#f2f3f2"
+        ]
+      },
+      "key-hover": {
+        "role": "neutral",
+        "displayName": "Key Hover",
+        "canonical": "#343630",
+        "tonalRamp": [
+          "#272825",
+          "#44463e",
+          "#606459",
+          "#7d8273",
+          "#9b9f93",
+          "#b9bcb3",
+          "#d7d9d4",
+          "#f2f3f2"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "#3a3c34",
+        "tonalRamp": [
+          "#272824",
+          "#45473e",
+          "#626558",
+          "#7f8372",
+          "#9da092",
+          "#babdb2",
+          "#d8d9d3",
+          "#f3f3f2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#2d2e29",
+        "tonalRamp": [
+          "#272825",
+          "#45463e",
+          "#626459",
+          "#7f8173",
+          "#9d9f93",
+          "#babcb3",
+          "#d8d9d4",
+          "#f3f3f2"
+        ]
+      },
+      "active-wash": {
+        "role": "neutral",
+        "displayName": "Active Wash",
+        "canonical": "#22241f",
+        "tonalRamp": [
+          "#272824",
+          "#43473d",
+          "#606557",
+          "#7c8471",
+          "#9ba191",
+          "#b9bdb2",
+          "#d7d9d3",
+          "#f2f3f2"
+        ]
+      },
+      "legend": {
+        "role": "neutral",
+        "displayName": "Legend",
+        "canonical": "#dcdbcd",
+        "tonalRamp": [
+          "#2b2a22",
+          "#4e4c37",
+          "#6f6d4e",
+          "#908d65",
+          "#aba987",
+          "#c4c3ab",
+          "#dddccf",
+          "#f4f4f1"
+        ]
+      },
+      "legend-dim": {
+        "role": "neutral",
+        "displayName": "Legend Dim",
+        "canonical": "#8d8c80",
+        "tonalRamp": [
+          "#282725",
+          "#46453f",
+          "#636359",
+          "#818074",
+          "#9f9e93",
+          "#bbbbb4",
+          "#d8d8d4",
+          "#f3f3f2"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal",
+        "canonical": "#ff6a1a",
+        "tonalRamp": [
+          "#411e0b",
+          "#852e00",
+          "#bd4200",
+          "#f55600",
+          "#ff7a33",
+          "#ffa270",
+          "#ffcaad",
+          "#fbf0e9"
+        ]
+      },
+      "signal-ink": {
+        "role": "primary",
+        "displayName": "Signal Ink",
+        "canonical": "#1c0b00",
+        "tonalRamp": [
+          "#41210b",
+          "#853400",
+          "#bd4a00",
+          "#f56000",
+          "#ff8333",
+          "#ffa870",
+          "#ffcdad",
+          "#fbf0e9"
+        ]
+      },
+      "led-green": {
+        "role": "secondary",
+        "displayName": "LED Green",
+        "canonical": "#79e08a",
+        "tonalRamp": [
+          "#16371b",
+          "#196c27",
+          "#239937",
+          "#2ec747",
+          "#59d96e",
+          "#8be49a",
+          "#bdf0c5",
+          "#edf8ef"
+        ]
+      },
+      "led-red": {
+        "role": "secondary",
+        "displayName": "LED Red",
+        "canonical": "#ff4a3a",
+        "tonalRamp": [
+          "#41100b",
+          "#850b00",
+          "#bd0f00",
+          "#f51400",
+          "#ff4433",
+          "#ff7c70",
+          "#ffb4ad",
+          "#fbebe9"
+        ]
+      },
+      "warn-amber": {
+        "role": "secondary",
+        "displayName": "Warn Amber",
+        "canonical": "#e0a030",
+        "tonalRamp": [
+          "#3a2c12",
+          "#735011",
+          "#a47119",
+          "#d59320",
+          "#e4ae4e",
+          "#ecc683",
+          "#f4deb8",
+          "#f9f4ec"
+        ]
+      },
+      "warn-umber": {
+        "role": "secondary",
+        "displayName": "Warn Umber",
+        "canonical": "#5a3d0c",
+        "tonalRamp": [
+          "#3b2c12",
+          "#754f10",
+          "#a67116",
+          "#d8921d",
+          "#e7ad4b",
+          "#eec681",
+          "#f5deb7",
+          "#f9f4eb"
+        ]
+      },
+      "warn-edge": {
+        "role": "secondary",
+        "displayName": "Warn Edge",
+        "canonical": "#8a5d14",
+        "tonalRamp": [
+          "#3a2b12",
+          "#744e11",
+          "#a56f18",
+          "#d6901f",
+          "#e5ab4d",
+          "#edc482",
+          "#f5ddb8",
+          "#f9f4ec"
+        ]
+      },
+      "warn-cream": {
+        "role": "secondary",
+        "displayName": "Warn Cream",
+        "canonical": "#ffd48a",
+        "tonalRamp": [
+          "#412d0b",
+          "#855400",
+          "#bd7700",
+          "#f59b00",
+          "#ffb433",
+          "#ffcb70",
+          "#ffe1ad",
+          "#fbf5e9"
+        ]
+      },
+      "tint-overdrive": {
+        "role": "tertiary",
+        "displayName": "Tint Overdrive",
+        "canonical": "#cf9a92",
+        "tonalRamp": [
+          "#311f1c",
+          "#5c2f29",
+          "#83433a",
+          "#aa574b",
+          "#c17c71",
+          "#d3a39c",
+          "#e6cbc6",
+          "#f6f0ef"
+        ]
+      },
+      "tint-utility": {
+        "role": "tertiary",
+        "displayName": "Tint Utility",
+        "canonical": "#aaaea4",
+        "tonalRamp": [
+          "#272825",
+          "#43463e",
+          "#5f6459",
+          "#7c8273",
+          "#9a9f93",
+          "#b8bcb3",
+          "#d7d9d4",
+          "#f2f3f2"
+        ]
+      },
+      "tint-wah": {
+        "role": "tertiary",
+        "displayName": "Tint Wah",
+        "canonical": "#b0b87c",
+        "tonalRamp": [
+          "#2c2e1e",
+          "#51562f",
+          "#737a42",
+          "#959f56",
+          "#afb77b",
+          "#c7cda2",
+          "#dfe2ca",
+          "#f4f5f0"
+        ]
+      },
+      "tint-compressor": {
+        "role": "tertiary",
+        "displayName": "Tint Compressor",
+        "canonical": "#84b9ad",
+        "tonalRamp": [
+          "#1f2e2a",
+          "#30554c",
+          "#44786d",
+          "#599c8d",
+          "#7db5a8",
+          "#a4cbc2",
+          "#cbe1dc",
+          "#f0f5f4"
+        ]
+      },
+      "tint-pitch": {
+        "role": "tertiary",
+        "displayName": "Tint Pitch",
+        "canonical": "#c99cc4",
+        "tonalRamp": [
+          "#2e1e2c",
+          "#562f51",
+          "#7a4374",
+          "#9e5696",
+          "#b77bb0",
+          "#cda3c8",
+          "#e2cae0",
+          "#f5f0f4"
+        ]
+      },
+      "tint-eq": {
+        "role": "tertiary",
+        "displayName": "Tint EQ",
+        "canonical": "#b59c7e",
+        "tonalRamp": [
+          "#2e271f",
+          "#544430",
+          "#786145",
+          "#9c7d59",
+          "#b59c7d",
+          "#cbb9a4",
+          "#e1d7cb",
+          "#f5f2f0"
+        ]
+      },
+      "tint-modulation": {
+        "role": "tertiary",
+        "displayName": "Tint Modulation",
+        "canonical": "#aba3da",
+        "tonalRamp": [
+          "#1e1b32",
+          "#2e265f",
+          "#423687",
+          "#5546af",
+          "#7a6ec4",
+          "#a299d6",
+          "#cac5e8",
+          "#f0eef6"
+        ]
+      },
+      "tint-delay-reverb": {
+        "role": "tertiary",
+        "displayName": "Tint Delay Reverb",
+        "canonical": "#85abd6",
+        "tonalRamp": [
+          "#192534",
+          "#214063",
+          "#2f5b8d",
+          "#3e77b7",
+          "#6696cc",
+          "#94b5db",
+          "#c2d5ea",
+          "#eef2f7"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Tuner note name."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Lockup."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog titles and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and names."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Keys, legends and chips, uppercase."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Values, slot numbers, times."
+      }
+    },
+    "shadows": [
+      {
+        "name": "led-halo",
+        "value": "drop-shadow(0 0 6px currentcolor)",
+        "purpose": "A lit LED only."
+      }
+    ],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Key",
+      "kind": "button",
+      "description": "Everyday action.",
+      "html": "<button class=\"ds-key\">Rename</button>",
+      "css": ".ds-key{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.25rem;padding:0 1rem;border:2px solid transparent;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:#282a25;color:#dcdbcd}.ds-key:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}.ds-key:active{border-color:transparent;background:#dcdbcd;color:#191a17}.ds-key:hover{background:#343630}",
+      "refersTo": "key"
+    },
+    {
+      "name": "Lit Key",
+      "kind": "button",
+      "description": "The one primary action of a view.",
+      "html": "<button class=\"ds-lit\">Save</button>",
+      "css": ".ds-lit{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.25rem;padding:0 1rem;border:2px solid transparent;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:#282a25;color:#dcdbcd}.ds-lit:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}.ds-lit:active{border-color:transparent;background:#dcdbcd;color:#191a17}.ds-lit{background:#ff6a1a;color:#1c0b00}.ds-lit:focus-visible{outline-color:#1c0b00}",
+      "refersTo": "key-lit"
+    },
+    {
+      "name": "Sunk Key",
+      "kind": "button",
+      "description": "A switch that is off.",
+      "html": "<button class=\"ds-sunk\">Off</button>",
+      "css": ".ds-sunk{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.25rem;padding:0 1rem;border:2px solid transparent;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:#282a25;color:#dcdbcd}.ds-sunk:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}.ds-sunk:active{border-color:transparent;background:#dcdbcd;color:#191a17}.ds-sunk{border-color:#ff4a3a;background:#191a17}",
+      "refersTo": "key-sunk"
+    },
+    {
+      "name": "Danger Key",
+      "kind": "button",
+      "description": "A destructive action.",
+      "html": "<button class=\"ds-danger\">Discard</button>",
+      "css": ".ds-danger{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.25rem;padding:0 1rem;border:2px solid transparent;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;background:#282a25;color:#dcdbcd}.ds-danger:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}.ds-danger:active{border-color:transparent;background:#dcdbcd;color:#191a17}.ds-danger{border-color:#8a5d14;background:#5a3d0c;color:#ffd48a}",
+      "refersTo": "key-danger"
+    },
+    {
+      "name": "Knob",
+      "kind": "custom",
+      "description": "Continuous value with legend and readout.",
+      "html": "<div class=\"ds-knob\"><span>Mix</span><svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" tabindex=\"0\" role=\"img\" aria-label=\"Mix 50.0 %\"><path class=\"t\" d=\"M10.79 53.21A30 30 0 1 1 53.21 53.21L47.56 47.56A22 22 0 1 0 16.44 47.56Z\"/><path class=\"a\" d=\"M13.62 50.38A26 26 0 0 1 32 6\"/><path class=\"p\" d=\"M32 26L32 12\"/></svg><output>50.0 %</output></div>",
+      "css": ".ds-knob{display:inline-flex;flex-direction:column;align-items:center;gap:.25rem;width:5.5rem;color:#dcdbcd}.ds-knob span{font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#8d8c80}.ds-knob .t{fill:#0c0d0b;stroke:#3a3c34}.ds-knob .a,.ds-knob .p{fill:none;stroke:#dcdbcd;stroke-width:4}.ds-knob .p{stroke-width:2}.ds-knob svg{cursor:ns-resize}.ds-knob svg:hover .a,.ds-knob svg:hover .p{stroke:#ff6a1a}.ds-knob svg:focus-visible{outline:2px solid #ff6a1a}.ds-knob output{font:.875rem 'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "State Chip",
+      "kind": "chip",
+      "description": "Shape plus word; the lit LED has the only glow.",
+      "html": "<span class=\"ds-chip\"><svg viewBox=\"0 0 10 10\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"5\" r=\"5\"/></svg>Connected</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:.5rem;color:#dcdbcd;font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}.ds-chip svg{width:.625rem;height:.625rem;overflow:visible;fill:#79e08a;filter:drop-shadow(0 0 6px #79e08a)}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "Name entry on a Display ground.",
+      "html": "<input class=\"ds-field\" aria-label=\"Preset name\" value=\"Glass Clean\">",
+      "css": ".ds-field{padding:.5rem .75rem;border:1px solid #3a3c34;background:#0c0d0b;color:#dcdbcd;font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.875rem;font-weight:500}.ds-field:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}",
+      "refersTo": "text-field"
+    },
+    {
+      "name": "Preset Row",
+      "kind": "nav",
+      "description": "Current Preset in the list.",
+      "html": "<button class=\"ds-row\" aria-current=\"true\"><b>01</b>Glass Clean</button>",
+      "css": ".ds-row{display:flex;gap:.5rem;width:15rem;padding:.25rem .75rem;border:0;border-left:3px solid #ff6a1a;background:#22241f;color:#dcdbcd;font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.875rem;font-weight:500;cursor:pointer}.ds-row b{font:400 .875rem 'IBM Plex Mono',monospace}.ds-row:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}",
+      "refersTo": "preset-row-current"
+    },
+    {
+      "name": "Signal Chain Stage",
+      "kind": "custom",
+      "description": "Selected FX Block with Category stripe and state.",
+      "html": "<button class=\"ds-stage\" aria-current=\"true\"><span>Post FX 2</span><span class=\"m\">Analog Delay</span><span>&#9679; On</span></button>",
+      "css": ".ds-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:.5rem;width:7rem;padding:.75rem .25rem;border:0;background:#141512;color:#dcdbcd;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);font-family:var(--font-sans,'IBM Plex Sans',system-ui,sans-serif);font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;box-sizing:border-box}.ds-stage::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:#85abd6}.ds-stage::after{content:'';position:absolute;inset:auto 0 0 0;height:3px;background:#ff6a1a}.ds-stage .m{letter-spacing:normal;text-transform:none}.ds-stage:hover{background:#22241f}.ds-stage:focus-visible{outline:2px solid #ff6a1a;outline-offset:-4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Silkscreen Desk",
+    "overview": "A matte, dark piece of hardware with its labels printed on it. NanoEditor shares this system with the other LiveCues apps. Surfaces are flat, corners are square, legends are small tracked capitals, and values read out in a monospaced face. Colour is spent on state: what is on, what is selected, what is dangerous.\n\nThe look is flat, plain and hardware-like, with no gloss and no decoration. Controls are tactile and unadorned: a key visibly inverts, sinks or lights, without bevels or shadows. NanoEditor adds two things to the suite: a flat knob ([ADR 0001](docs/adr/0001-knobs-despite-the-suite-design-system.md)) and muted Category tints ([ADR 0002](docs/adr/0002-no-pedal-photos-own-category-tints.md)).",
+    "keyCharacteristics": [
+      "Dark only.",
+      "Flat, square and borderless by default, with an 8px top-right chamfer on keys.",
+      "One Signal Orange accent, used sparingly.",
+      "State shown by a drawn shape plus an uppercase word.",
+      "IBM Plex Sans for labels, IBM Plex Mono for values."
+    ],
+    "rules": [
+      {
+        "name": "The One Lit Key Rule",
+        "body": "Signal Orange appears on at most one lit key per view, besides the focus ring, the selection and the 3px line.",
+        "section": "colors"
+      },
+      {
+        "name": "The State Shape Rule",
+        "body": "LED colours mean state only, and always come with a drawn shape and an uppercase word.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Is Not A Face Rule",
+        "body": "A Category tint never fills a surface. It stays distinct from Signal, the LED colours and the other tints, and passes AA on chassis, key and key hover (checked by `config/designRules.test.ts`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Key Face Rule",
+        "body": "Legend Dim is 4.3:1 on a key face, below AA. Text on a key or a highlighted item uses Legend.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readout Rule",
+        "body": "Every value is set in Plex Mono with tabular figures, so it does not shift as it changes.",
+        "section": "typography"
+      },
+      {
+        "name": "The As-Written Rule",
+        "body": "Names the user or the pedal supplies (Presets, Models) keep their own case, even on a key.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only Glow Rule",
+        "body": "If something other than a lit LED casts light or shadow, it is wrong.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take colours from the tokens in `src/ui/tokens.css`.",
+      "**Do** pair every state colour with a drawn shape and an uppercase word.",
+      "**Do** set values in Plex Mono with tabular figures.",
+      "**Do** use Legend, not Legend Dim, for text on a key face.",
+      "**Do** keep keyboard focus visible and meet WCAG 2.2 AA."
+    ],
+    "donts": [
+      "**Don't** round corners, or add shadows, gradients, gloss or bevels.",
+      "**Don't** put Signal Orange on more than one lit key in a view.",
+      "**Don't** fill a surface with a Category tint.",
+      "**Don't** use pedal photos, Neural DSP logos, trade dress or category colours.",
+      "**Don't** add a light theme."
+    ]
+  }
+}

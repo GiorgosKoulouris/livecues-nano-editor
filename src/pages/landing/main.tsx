@@ -1,5 +1,4 @@
-import { browserBluetooth } from '../../session/webBluetooth';
 import { mountPage } from '../mountPage';
-import { LandingPage } from './LandingPage';
+import { Landing } from './LandingPage';
 
-mountPage(<LandingPage supported={browserBluetooth() !== undefined} />);
+mountPage(<Landing />);

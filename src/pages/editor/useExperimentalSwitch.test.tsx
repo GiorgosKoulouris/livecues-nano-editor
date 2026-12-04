@@ -47,6 +47,8 @@ describe('Experimental actions switch', () => {
     const user = visit();
     await toggle(user);
     expect(dialog()).toHaveAccessibleDescription(/Back up your Presets in Cortex Cloud first/);
+    expect(dialog()).toHaveAccessibleDescription(/in beta, still under development/);
+    expect(dialog()).toHaveAccessibleDescription(/change or lose Presets/);
 
     await answer(user, 'Turn on');
     expect(dialog()).not.toBeInTheDocument();

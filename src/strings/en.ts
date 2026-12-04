@@ -33,13 +33,27 @@ export const en = {
     'Reloading disconnects your Nano Cortex. Unsaved changes stay on the pedal.',
   'app.tagline': 'An unofficial editor for the Neural DSP Nano Cortex',
   'landing.title': 'LiveCues NanoEditor',
+  'landing.pitch':
+    'Edit the whole Signal Chain and see all 64 Presets on your computer screen. Your changes reach the Nano Cortex over Bluetooth as you make them. Save the sound when you want to keep it.',
   'landing.openEditor': 'Open Editor',
   'landing.tryDemo': 'Try the Demo',
+  'landing.unsupported.word': 'Unsupported browser',
   'landing.unsupported':
-    'This browser can’t reach your Nano Cortex. Use Chrome or Edge on a desktop computer. You can still try the Demo Device here.',
+    'This browser can’t connect to a Nano Cortex. To connect one, use Chrome or Edge on a desktop computer.',
+  'landing.narrow.word': 'Screen too narrow',
+  'landing.narrow':
+    'The editor needs a wider screen. Open this page on a computer, or widen the window.',
+  'landing.need.title': 'Prerequisites',
+  'landing.need.browser': 'Chrome or Edge on a desktop computer',
+  'landing.need.bluetooth': 'Bluetooth on that computer',
+  'landing.need.pedal': 'A Nano Cortex with firmware 2.2.1 or 2.3.x',
+  'landing.need.cloud': 'Cortex Cloud disconnected from the pedal',
+  'landing.demo.noPedal': 'No pedal needed',
   'landing.backup': 'Back up your presets in Cortex Cloud first.',
+  'landing.help': 'Help',
   'landing.experimental':
-    'Experimental Actions are not yet checked on a real pedal. Moving or deleting a Preset is one. You can turn them on in the editor’s menu.',
+    'Some actions, such as moving or deleting a Preset, are in beta, still under development. They stay off until you turn them on.',
+  'landing.experimental.help': 'About Experimental Actions',
   'landing.privacy': 'Your data is not collected: no analytics, no cookies.',
   'landing.credits': 'Protocol credits',
   'landing.credit.choldy': 'choldy',
@@ -82,7 +96,7 @@ export const en = {
   'experimental.switch': 'Experimental actions',
   'experimental.title': 'Turn on experimental actions?',
   'experimental.description':
-    'These actions write to your Nano Cortex in ways not yet checked on a real pedal, so they can go wrong and change or lose Presets. Back up your Presets in Cortex Cloud first.',
+    'These actions write to your Nano Cortex and are in beta, still under development, so they can go wrong and change or lose Presets. Back up your Presets in Cortex Cloud first.',
   'experimental.confirm': 'Turn on',
   'experimental.cancel': 'Cancel',
   'editor.footer.disclaimer': 'Unofficial, not affiliated with Neural DSP',
@@ -405,7 +419,7 @@ export const en = {
     'On firmware 2.2.1 the Tempo runs from 30 to 300 BPM and there are no Metronome controls.',
   'help.experimental.title': 'Experimental Actions',
   'help.experimental.what':
-    'An Experimental Action writes to your Nano Cortex in a way not yet checked on a real pedal. It can go wrong and change or lose Presets.',
+    'An Experimental Action writes to your Nano Cortex and is in beta, still under development. It can go wrong and change or lose Presets.',
   'help.experimental.backup': 'Back up your Presets in Cortex Cloud first.',
   'help.experimental.on':
     'They are off until you switch on “Experimental actions” in the menu. While they are on, they are marked EXP. These are the Experimental Actions:',

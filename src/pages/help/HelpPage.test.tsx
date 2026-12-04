@@ -33,6 +33,14 @@ describe('help page', () => {
     }
   });
 
+  it('says Experimental Actions are in beta, with the risk and the backup advice', () => {
+    const { container } = render(<HelpPage />);
+    const section = container.querySelector('#experimental');
+    expect(section).toHaveTextContent(/in beta, still under development/);
+    expect(section).toHaveTextContent(/change or lose Presets/);
+    expect(section).toHaveTextContent(/Back up your Presets in Cortex Cloud first/);
+  });
+
   it('credits the community sources, their MIT licences and the OFL of IBM Plex', () => {
     const { container } = render(<HelpPage />);
     const credits = container.querySelector<HTMLElement>('#credits')!;

@@ -1,0 +1,6 @@
+{
+  "files": ["index.html", "editor/index.html", "help/index.html"],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}
