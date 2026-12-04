@@ -4,9 +4,12 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.0.0] - 2026-12-04
+
 ### Added
 
-- A landing page: open the editor or try the Demo, with an explanation where the browser has no Web Bluetooth, a reminder to back up your presets first, credits and links to the other LiveCues apps.
+- A security policy, with private reporting of vulnerabilities.
+- A landing page: open the editor or try the Demo, with an explanation where the browser has no Web Bluetooth, a reminder to back up your Presets first, credits and links to the other LiveCues apps.
 - Connect to your Nano Cortex over Bluetooth from Chrome or Edge on desktop.
 - Try the editor without a Nano Cortex, using the Demo Device.
 - See all your Presets and load one.
@@ -22,7 +25,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - Rename the Loaded Preset, with a message for each name rule broken.
 - A warning when your Nano Cortex runs firmware the editor has not been tested with.
 - An "Experimental actions" switch in the menu, off until you turn it on, with a warning the first time to back up in Cortex Cloud.
-- Export the Loaded Preset to a Preset File (.nanopreset.json), with the choice to switch off FX Blocks on briefly to read them.
+- Export the Loaded Preset to a Preset File (.nanopreset.json), with the choice to briefly switch on FX Blocks that are off, to read them.
 - Before each Save the editor keeps a Snapshot of the stored Preset in your browser, the latest 10 for each pedal; a Save that cannot have one asks first.
 - A "Snapshots" list in the menu, to export a Snapshot as a Preset File or restore it as Unsaved Changes (experimental).
 - Import a Preset File into the Loaded Preset as Unsaved Changes (experimental), with warnings where your Nano Cortex differs from the file.
@@ -34,3 +37,5 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - "Report a problem" in the menu: look through the log, then copy it and open a prefilled new issue on GitHub. Nothing is sent by itself.
 - A help page with a section for each part of the editor; the editor's Help link opens the section for what is on screen.
 - The version in the footer of every page.
+- Install the editor as an app, with its own icon, and use the site with no network once it has loaded.
+- An "Update ready" chip with a Reload key when a new release has downloaded; nothing reloads by itself, and a connected pedal is confirmed first.

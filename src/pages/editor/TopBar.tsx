@@ -5,6 +5,7 @@ import { Key } from '../../ui/Key';
 import { Lockup } from '../../ui/Lockup';
 import { StateChip } from '../../ui/StateChip';
 import type { HelpAnchor } from '../help/anchors';
+import { UpdateNotice } from '../UpdateNotice';
 import styles from './Editor.module.css';
 import { HelpLink } from './HelpLink';
 import { useExperimentalSwitch } from './useExperimentalSwitch';
@@ -69,6 +70,7 @@ export function TopBar(props: TopBarProps) {
         <span role="status">
           {notice && <StateChip shape="triangle" tone="amber" word={notice} />}
         </span>
+        <UpdateNotice pedalConnected={!demo && state.connection !== 'disconnected'} />
         {demo && <StateChip shape="square" tone="amber" word={t('chip.demo')} />}
         {state.support === 'untested' && (
           <StateChip shape="triangle" tone="amber" word={t('chip.untested')} />

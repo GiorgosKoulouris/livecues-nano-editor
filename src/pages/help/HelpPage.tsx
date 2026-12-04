@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { t, type StringKey } from '../../strings';
 import { Lockup } from '../../ui/Lockup';
+import { UpdateNotice } from '../UpdateNotice';
 import { Version } from '../Version';
 import { HELP_ANCHORS, type HelpAnchor } from './anchors';
 import styles from './Help.module.css';
@@ -176,6 +177,7 @@ export function HelpPage() {
   return (
     <div className={styles.help}>
       <title>{t('help.title')}</title>
+      <UpdateNotice corner />
       <header className={styles.header}>
         <Lockup />
         <h1>{t('help.heading')}</h1>

@@ -2,6 +2,7 @@ import { t, type StringKey } from '../../strings';
 import { classNames } from '../../ui/classNames';
 import keys from '../../ui/Key.module.css';
 import { Lockup } from '../../ui/Lockup';
+import { UpdateNotice } from '../UpdateNotice';
 import { Version } from '../Version';
 import styles from './Landing.module.css';
 import { CREDITS, OTHER_APPS, type NamedLink } from './links';
@@ -43,6 +44,7 @@ export function LandingPage({ supported }: LandingPageProps) {
   return (
     <main className={styles.landing}>
       <title>{t('landing.title')}</title>
+      <UpdateNotice corner />
       <header>
         <h1 className={styles.heading}>
           <Lockup />

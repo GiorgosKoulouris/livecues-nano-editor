@@ -3,6 +3,7 @@ import type { DemoDevice } from '../src/demo/device.ts';
 import type { Session } from '../src/session/session.ts';
 import { expectNoAxeViolations } from './support/axe.ts';
 import { loadFonts } from './support/fonts.ts';
+import { presets, row } from './support/presets.ts';
 import { GALLERY_SERVER } from './support/urls.ts';
 
 /** What the editor puts on `window` in demo mode. */
@@ -16,9 +17,6 @@ const stubBluetooth = (page: Page, supported: boolean) =>
       get: () => (has ? {} : undefined),
     });
   }, supported);
-
-const presets = (page: Page) => page.getByRole('navigation', { name: 'Presets' });
-const row = (page: Page, name: RegExp) => presets(page).getByRole('button', { name });
 
 async function openDemo(page: Page) {
   await stubBluetooth(page, true);

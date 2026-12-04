@@ -2,7 +2,7 @@ name: Check
 
 on:
   push:
-    branches: [dev, stage, main]
+    branches: [stage, main]
   pull_request:
 
 permissions:
@@ -11,14 +11,38 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      coverage: ${{ steps.coverage.outputs.badge }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run check
+      - id: coverage
+        run: echo "badge=$(node scripts/coverage-badge.mjs)" >> "$GITHUB_OUTPUT"
       - run: npx playwright install --with-deps chromium
       # Screenshot baselines match inside the devcontainer only (spec §13).
       - run: npm run e2e -- --ignore-snapshots
+
+  # Publishes what the README badge shows: one file on the `badges` branch, which keeps no history.
+  badge:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          BADGE: ${{ needs.check.outputs.coverage }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b badges
+          printf '%s\n' "$BADGE" > coverage.json
+          git add coverage.json
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m 'Update the coverage badge'
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges

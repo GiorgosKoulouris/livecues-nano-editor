@@ -25,6 +25,12 @@ export const en = {
   'fx.reading': 'Reading settings…',
   'app.name': 'LiveCues NanoEditor',
   'app.version': 'Version {version}',
+  'update.ready': 'Update ready',
+  'update.reload': 'Reload',
+  'update.cancel': 'Cancel',
+  'update.confirm.title': 'Reload to update?',
+  'update.confirm.description':
+    'Reloading disconnects your Nano Cortex. Unsaved changes stay on the pedal.',
   'app.tagline': 'An unofficial editor for the Neural DSP Nano Cortex',
   'landing.title': 'LiveCues NanoEditor',
   'landing.openEditor': 'Open Editor',
