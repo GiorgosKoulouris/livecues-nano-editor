@@ -24,8 +24,27 @@ export const en = {
   'fx.off': 'Switch on to edit its settings',
   'fx.reading': 'Reading settings…',
   'app.name': 'LiveCues NanoEditor',
+  'app.version': 'Version {version}',
   'app.tagline': 'An unofficial editor for the Neural DSP Nano Cortex',
   'landing.title': 'LiveCues NanoEditor',
+  'landing.openEditor': 'Open Editor',
+  'landing.tryDemo': 'Try the Demo',
+  'landing.unsupported':
+    'This browser can’t reach your Nano Cortex. Use Chrome or Edge on a desktop computer. You can still try the Demo Device here.',
+  'landing.backup': 'Back up your presets in Cortex Cloud first.',
+  'landing.experimental':
+    'Experimental Actions are not yet checked on a real pedal. Moving or deleting a Preset is one. You can turn them on in the editor’s menu.',
+  'landing.privacy': 'Your data is not collected: no analytics, no cookies.',
+  'landing.credits': 'Protocol credits',
+  'landing.credit.choldy': 'choldy',
+  'landing.credit.drd85': 'DrD85',
+  'landing.credit.ajs': 'AJs-Creations',
+  'landing.app.videoCues': 'VideoCues',
+  'landing.app.reaperRemote': 'ReaperRemote',
+  'landing.app.lightCues': 'LightCues',
+  'landing.notices': 'Third-party notices',
+  'landing.otherApps': 'More from LiveCues',
+  'landing.disclaimer': 'Unofficial. Not affiliated with or endorsed by Neural DSP.',
   'editor.title': 'Editor · LiveCues NanoEditor',
   'editor.heading': 'Editor',
   'editor.connect': 'Connect',
@@ -37,6 +56,23 @@ export const en = {
   'editor.help': 'Help',
   'editor.menu': 'Menu',
   'editor.disconnect': 'Disconnect',
+  'editor.copyLog': 'Copy log',
+  'chip.log.copied': 'Log copied',
+  'chip.log.downloaded': 'Log downloaded',
+  'report.title': 'Report a problem',
+  'report.description':
+    'Look through the log first. It contains Preset and Capture names and your pedal’s serial number, inside the frames. Nothing is sent by itself: the next key copies the log and opens a new issue on GitHub, where you paste it.',
+  'report.log': 'Log',
+  'report.confirm': 'Copy log and open GitHub',
+  'report.close': 'Close',
+  'report.copied': 'Log copied. Paste it into the new issue.',
+  'report.downloaded':
+    'The log could not be copied, so it was downloaded as {file}. Attach that file to the new issue.',
+  'report.link': 'Open the new issue if no tab appeared.',
+  'report.issueTitle': 'Problem report: version {version}',
+  'report.issueBody':
+    'App version: {version}\nFirmware: {firmware}\nBrowser: {browser}\n\nSteps to reproduce:\n1. \n\nPaste the log below:\n',
+  'report.unknownFirmware': 'unknown',
   'experimental.switch': 'Experimental actions',
   'experimental.title': 'Turn on experimental actions?',
   'experimental.description':
@@ -44,7 +80,6 @@ export const en = {
   'experimental.confirm': 'Turn on',
   'experimental.cancel': 'Cancel',
   'editor.footer.disclaimer': 'Unofficial, not affiliated with Neural DSP',
-  'editor.footer.version': 'Version {version}',
   'chip.disconnected': 'Disconnected',
   'chip.connecting': 'Connecting',
   'chip.connected': 'Connected',
@@ -268,6 +303,128 @@ export const en = {
   'unit.value': '{value} {unit}',
   'help.title': 'Help · LiveCues NanoEditor',
   'help.heading': 'Help',
+  'help.index': 'Sections',
+  'help.disclaimer': 'Unofficial. Not affiliated with or endorsed by Neural DSP.',
+  'help.start.title': 'Getting started',
+  'help.start.need':
+    'You need a Nano Cortex and Chrome or Edge on desktop. The editor reaches the pedal over Bluetooth.',
+  'help.start.cloud':
+    'Switch the pedal on and close Cortex Cloud: the pedal accepts only one Bluetooth connection.',
+  'help.start.connect': 'Open the editor and press Connect.',
+  'help.start.choose': 'Choose your Nano Cortex in the browser’s list of Bluetooth devices.',
+  'help.start.demo':
+    'No pedal at hand? Try the Demo opens the Demo Device, a simulated Nano Cortex. It starts afresh when you reload.',
+  'help.chain.title': 'The Signal Chain',
+  'help.chain.order':
+    'The Signal Chain is the fixed order of stages in a Preset: Gate, Pre FX 1, Pre FX 2, Capture, Amp, Cab/IR, Post FX 1, Post FX 2 and Post FX 3. Each key shows whether its stage is on or off. Press one to see its settings.',
+  'help.chain.live':
+    'Each change goes to the pedal at once, and the Loaded Preset then has Unsaved Changes.',
+  'help.chain.gate': 'Gate: on or off, and Reduction.',
+  'help.chain.capture':
+    'Capture: choose one of the 25 Capture Slots or bypass the Capture, and set Capture Volume.',
+  'help.chain.amp': 'Amp: Gain, Bass, Mid, Treble and Level.',
+  'help.chain.cab':
+    'Cab/IR: choose one of the 5 Cab Slots or bypass the Cab/IR, and set Level, High Pass and Low Pass. A factory cab also has Mic and Position; changing either loads the cab into its Cab Slot again, which changes that slot for every Preset that uses it, without asking first.',
+  'help.chain.fx':
+    'FX Blocks (Pre FX 1–2, Post FX 1–3): on or off, a Model, and that Model’s settings. Each FX Block offers only the Categories it allows.',
+  'help.chain.off':
+    'The editor does not read the settings of an FX Block that is off. Switch it on to edit them.',
+  'help.chain.library':
+    'The Capture and Cab/IR lists also offer the Library. Choosing from it asks which slot to load into, and that changes the slot for every Preset that uses it. To load a Library Capture, the Capture must be on, not bypassed.',
+  'help.chain.pedal':
+    'What you turn, switch or load on the pedal itself shows in the editor as it happens.',
+  'help.knobs.title': 'Knob controls',
+  'help.knobs.drag': 'Drag up or down to turn a knob. Hold Shift for fine steps.',
+  'help.knobs.wheel': 'Turn the mouse wheel over a knob to step it.',
+  'help.knobs.type':
+    'Double-click a knob, or press Enter on it, to type an exact value. Enter applies it and Esc cancels.',
+  'help.knobs.arrows': 'Arrow keys step.',
+  'help.knobs.pages': 'Page Up and Page Down make big steps.',
+  'help.knobs.ends': 'Home and End jump to the minimum and the maximum.',
+  'help.presets.title': 'Presets',
+  'help.presets.list':
+    'The list shows all 64 Preset slots. Click a row to load that Preset, which is then the Loaded Preset.',
+  'help.presets.unsaved':
+    'An asterisk marks Unsaved Changes. They are lost when another Preset is loaded or the pedal is switched off. Before the editor itself would discard them, it asks you to Save, Discard or Cancel. A footswitch on the pedal does not ask: the editor follows it and tells you the changes were discarded.',
+  'help.presets.save':
+    'Save stores the Loaded Preset’s live settings in its own slot. A Snapshot is taken first; if none can be, the editor asks before it saves.',
+  'help.presets.rename': 'Rename gives the Loaded Preset a new name.',
+  'help.presets.name':
+    'A Preset name needs at least 4 characters, must differ from every other Preset’s, and may take at most 64 bytes (some characters take several).',
+  'help.presets.experimental':
+    'The following are Experimental Actions: turn them on in the menu first.',
+  'help.presets.copy':
+    'Copy: open the target row’s menu, choose “Copy current sound here” and name the Copy. It stores the live sound, Unsaved Changes included, over that Preset, which can’t be restored. The Copy is then loaded, and the original slot keeps its stored settings.',
+  'help.presets.move':
+    'Move: drag a row to another slot. The Presets in between shift by one place.',
+  'help.presets.swap':
+    'Swap: choose “Swap with…” in a row’s menu. Two Presets exchange slots, by two Moves.',
+  'help.presets.delete':
+    'Delete: choose Delete in a row’s menu. Only the Loaded Preset can have a Snapshot taken first, and the question tells you when none can be. Any other Preset can’t be restored.',
+  'help.presets.footswitch':
+    'Footswitch Slots: the strip under the list shows which Preset A1, B1, A2 and B2 each load. Click one to assign another Preset. Assigning discards Unsaved Changes, so the editor asks first.',
+  'help.files.title': 'Preset Files and Snapshots',
+  'help.files.export':
+    'Export writes the Loaded Preset to a Preset File (.nanopreset.json) on your computer.',
+  'help.files.offBlocks':
+    'If an FX Block is off, Export asks whether to switch it on briefly to read it. You may hear it, and the Preset then has Unsaved Changes. If you say no, the file holds only that FX Block’s Model and off state.',
+  'help.files.import':
+    'Import, an Experimental Action, applies a Preset File to the Loaded Preset as Unsaved Changes. Listen, then Save if you want to keep it. If a factory cab’s mic or position differs, it asks whether to load the Cab Slot again; that changes the slot at once, for every Preset that uses it, even if you don’t Save.',
+  'help.files.warnings':
+    'Import warns you where your pedal differs from the file, for example when a Capture Slot or Cab Slot holds something else. It reads only NanoEditor’s own Preset Files.',
+  'help.files.snapshots':
+    'A Snapshot is taken automatically before each Save and before deleting the Loaded Preset. This browser keeps the latest 10 for each pedal, so clearing the site’s data removes them. Open Snapshots in the menu to see them and export any as a Preset File.',
+  'help.files.none':
+    'No Snapshot can be taken if the editor has not read what the Preset’s slot holds, for example because the Preset already had Unsaved Changes when you connected. The editor then says so before a Save or Delete. FX Blocks that were off are recorded as Model and off state only.',
+  'help.files.restore':
+    'Restore, an Experimental Action, loads a Snapshot into the Loaded Preset as Unsaved Changes. It saves no Preset by itself, and asks about a factory cab’s mic as Import does.',
+  'help.tuner.title': 'Tuner and Tempo',
+  'help.tuner.tuner':
+    'Press Tuner to see the note and a needle of ±50 cents. You can set the reference A4 from 400 to 480 Hz and mute the output. Esc or the Tuner key closes it. The editor also follows the Tuner switched on or off with a footswitch.',
+  'help.tuner.tempo':
+    'Press Tempo to set the Tempo with the knob, by typing a value or by pressing Tap in time. Esc or the Tempo key closes it.',
+  'help.tuner.scope':
+    'Choose whether the Tempo belongs to the Preset or is global for the whole pedal.',
+  'help.tuner.clock': 'While an external MIDI clock sets the Tempo, the editor does not change it.',
+  'help.tuner.metronome':
+    'On firmware 2.3 and later the Tempo runs from 40 to 240 BPM, and you also get the Metronome: on or off, volume, time signature, note and sound. The pedal does not report its Metronome settings, so the editor keeps its own copy in this browser.',
+  'help.tuner.old':
+    'On firmware 2.2.1 the Tempo runs from 30 to 300 BPM and there are no Metronome controls.',
+  'help.experimental.title': 'Experimental Actions',
+  'help.experimental.what':
+    'An Experimental Action writes to your Nano Cortex in a way not yet checked on a real pedal. It can go wrong and change or lose Presets.',
+  'help.experimental.backup': 'Back up your Presets in Cortex Cloud first.',
+  'help.experimental.on':
+    'They are off until you switch on “Experimental actions” in the menu. While they are on, they are marked EXP. These are the Experimental Actions:',
+  'help.experimental.copy': 'Copy',
+  'help.experimental.move': 'Move',
+  'help.experimental.swap': 'Swap',
+  'help.experimental.delete': 'Delete',
+  'help.experimental.footswitch': 'Footswitch Slot assignment',
+  'help.experimental.import': 'Preset File import',
+  'help.experimental.restore': 'Snapshot restore',
+  'help.trouble.title': 'Troubleshooting',
+  'help.trouble.connect':
+    'The pedal is not in the list or will not connect: close Cortex Cloud, and any other tab or device connected to the pedal, then press Connect again. If it still fails, switch the pedal off and on.',
+  'help.trouble.drops':
+    'The connection drops: the editor goes back to the Connect screen and says what happened. Press Connect again. Reloading or closing the page also drops the connection.',
+  'help.trouble.firmware':
+    'Firmware warning: the editor is tested with firmware 2.2.1 and 2.3.x. With any other version it shows “Untested firmware: editing may misbehave”. You can still edit, so take care.',
+  'help.trouble.log':
+    'Copy log, in the menu, copies the record of what passed between the editor and your pedal. If it can’t be copied, it is downloaded as nanoeditor-log.txt. The log is gone once you reload, so copy it first.',
+  'help.trouble.report':
+    'Report a problem, in the menu, shows you the log. “Copy log and open GitHub” then copies it and opens a new issue, where you paste it, or attach the downloaded file if it could not be copied. The log contains Preset and Capture names and your pedal’s serial number. Nothing is sent by itself.',
+  'help.credits.title': 'Credits and licences',
+  'help.credits.sources':
+    'The Bluetooth protocol and the FX Model catalogue are ported from, or trace back to, this MIT-licensed work:',
+  'help.credits.drd85': 'MIT licence, copyright (c) 2026 Dominik Schmidt',
+  'help.credits.ajs': 'MIT licence, copyright (c) 2026 AJs Creations',
+  'help.credits.choldy': 'MIT licence, copyright (c) 2026 Nano Cortex Web Editor Contributors',
+  'help.credits.notices': 'Third-party notices, with the MIT licence text',
+  'help.credits.fonts':
+    'The fonts are IBM Plex Sans and IBM Plex Mono, copyright IBM Corp., under the SIL Open Font License 1.1.',
+  'help.credits.ofl': 'Read the OFL',
+  'help.credits.own': 'LiveCues NanoEditor itself is MIT-licensed.',
   'connection.error.cancelled':
     'No pedal chosen. If your Nano Cortex was not listed, close Cortex Cloud and try again.',
   'connection.error.inUse':

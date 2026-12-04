@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Session } from '../../session';
 import { t } from '../../strings';
+import { Version } from '../Version';
 import { ConnectScreen } from './ConnectScreen';
 import styles from './Editor.module.css';
 import { FirmwareDialog } from './FirmwareDialog';
@@ -16,6 +17,7 @@ import type { StageId } from './stages';
 import { TopBar } from './TopBar';
 import { TunerPanel } from './TunerPanel';
 import { useBriefNotice } from './useBriefNotice';
+import { useDiagnostics } from './useDiagnostics';
 import { useEditorState } from './useEditorState';
 import { useLastCabSlot } from './useLastCabSlot';
 import { useLastCaptureSlot } from './useLastCaptureSlot';
@@ -35,6 +37,7 @@ type EditorPageProps = {
 export function EditorPage({ session, demo, supported, onTryDemo }: EditorPageProps) {
   const state = useEditorState(session);
   const notice = useBriefNotice(state.notice);
+  const diagnostics = useDiagnostics(session);
   const { guard, dialog } = useUnsavedChangesGuard(session);
   const snapshots = useSnapshots(session, guard);
   const listActions = usePresetListActions(session, guard);
@@ -49,6 +52,13 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
   };
   const lastCaptureSlot = useLastCaptureSlot(loadedPreset);
   const lastCabSlot = useLastCabSlot(loadedPreset);
+  const helpAnchor = state.error
+    ? 'troubleshooting'
+    : state.connection !== 'connected'
+      ? 'getting-started'
+      : state.tuner.on || tempoOpen
+        ? 'tuner-and-tempo'
+        : 'signal-chain';
 
   return (
     <div className={styles.editor}>
@@ -56,12 +66,15 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
       <TopBar
         state={state}
         demo={demo}
-        notice={notice}
+        notice={notice ?? diagnostics.notice}
         onTuner={() => (state.tuner.on ? session.closeTuner() : session.openTuner())}
         tempoOpen={tempoOpen}
         onTempo={toggleTempo}
         onSnapshots={snapshots.open}
+        onReport={diagnostics.open}
+        onCopyLog={() => void diagnostics.copy()}
         onDisconnect={() => session.disconnect()}
+        helpAnchor={helpAnchor}
       />
       {state.connection === 'connected' ? (
         <div className={styles.workspace}>
@@ -124,14 +137,13 @@ export function EditorPage({ session, demo, supported, onTryDemo }: EditorPagePr
         />
       )}
       <footer className={styles.footer}>
-        <span data-testid="version">
-          {t('editor.footer.version', { version: __APP_VERSION__ })}
-        </span>
+        <Version />
         <span>{t('editor.footer.disclaimer')}</span>
-        <HelpLink />
+        <HelpLink anchor={helpAnchor} />
       </footer>
       <FirmwareDialog firmware={state.firmware} support={state.support} />
       {snapshots.dialog}
+      {diagnostics.dialog}
       {listActions.dialog}
       {dialog}
     </div>

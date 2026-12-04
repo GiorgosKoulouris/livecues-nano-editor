@@ -4,6 +4,7 @@ import { t } from '../../strings';
 import { Key } from '../../ui/Key';
 import { Lockup } from '../../ui/Lockup';
 import { StateChip } from '../../ui/StateChip';
+import type { HelpAnchor } from '../help/anchors';
 import styles from './Editor.module.css';
 import { HelpLink } from './HelpLink';
 import { useExperimentalSwitch } from './useExperimentalSwitch';
@@ -29,11 +30,26 @@ type TopBarProps = {
   tempoOpen: boolean;
   onTempo: () => void;
   onSnapshots: () => void;
+  onReport: () => void;
+  onCopyLog: () => void;
   onDisconnect: () => void;
+  helpAnchor: HelpAnchor;
 };
 
 export function TopBar(props: TopBarProps) {
-  const { state, demo, notice, onTuner, tempoOpen, onTempo, onSnapshots, onDisconnect } = props;
+  const {
+    state,
+    demo,
+    notice,
+    onTuner,
+    tempoOpen,
+    onTempo,
+    onSnapshots,
+    onReport,
+    onCopyLog,
+    onDisconnect,
+    helpAnchor,
+  } = props;
   const experimentalSwitch = useExperimentalSwitch();
   return (
     <header className={styles.topBar}>
@@ -59,7 +75,7 @@ export function TopBar(props: TopBarProps) {
         )}
         <ConnectionChip {...state} />
       </div>
-      <HelpLink />
+      <HelpLink anchor={helpAnchor} />
       <Menu.Root>
         <Menu.Trigger asChild>
           <Key variant="quiet" aria-label={t('editor.menu')}>
@@ -68,6 +84,12 @@ export function TopBar(props: TopBarProps) {
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className={styles.menu} align="end" sideOffset={4}>
+            <Menu.Item className={styles.menuItem} onSelect={onReport}>
+              {t('report.title')}
+            </Menu.Item>
+            <Menu.Item className={styles.menuItem} onSelect={onCopyLog}>
+              {t('editor.copyLog')}
+            </Menu.Item>
             {experimentalSwitch.item}
             <Menu.Item
               className={styles.menuItem}

@@ -1,5 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
+import { classNames } from './classNames';
 import styles from './Dialog.module.css';
 
 type DialogProps = {
@@ -11,15 +12,25 @@ type DialogProps = {
   body?: ReactNode;
   /** The keys that answer the dialog. */
   children?: ReactNode;
+  /** For a body of long lines. */
+  wide?: boolean;
 };
 
-export function Dialog({ open, onOpenChange, title, description, body, children }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  body,
+  children,
+  wide,
+}: DialogProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={styles.overlay} />
         <RadixDialog.Content
-          className={styles.content}
+          className={classNames(styles.content, wide && styles.wide)}
           // Without a description, Radix needs to be told there is none to point at.
           {...(description ? {} : { 'aria-describedby': undefined })}
         >

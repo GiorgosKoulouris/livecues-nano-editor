@@ -2,6 +2,8 @@
 .claude/skills/
 # Personal Claude Code settings
 .claude/settings.local.json
+# Agent worktrees
+.claude/worktrees/
 
 # Local issue tracker
 .scratch/

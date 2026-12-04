@@ -231,6 +231,10 @@ test('warns before experimental actions are first turned on', async ({ page }) =
 
   // By keyboard throughout.
   await menu.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Report a problem' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Copy log' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(item).toBeFocused();
   await expect(item).toHaveAttribute('aria-checked', 'false');
   await expectNoAxeViolations(page, { include: '[role="menu"]' });
@@ -244,6 +248,22 @@ test('warns before experimental actions are first turned on', async ({ page }) =
   await page.reload();
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(item).toHaveAttribute('aria-checked', 'true');
+});
+
+test('shows the log for a problem report', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Report a problem' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Report a problem' });
+  const log = dialog.getByRole('region', { name: 'Log' });
+  await expect(log).toContainText('DeviceInfoRequest');
+  await loadFonts(page);
+  await page.mouse.move(0, 0);
+  // The log's times differ from run to run.
+  await expect(page).toHaveScreenshot('report.png', {
+    mask: [page.getByTestId('version'), log],
+  });
+  await expectNoAxeViolations(page);
 });
 
 test('keeps a Snapshot of a Save, and restores it', async ({ page }) => {

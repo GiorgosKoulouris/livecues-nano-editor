@@ -20,6 +20,7 @@ import {
 import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
 import { Key } from '../../ui/Key';
+import { download } from './download';
 import styles from './Editor.module.css';
 import { stageName } from './stages';
 
@@ -30,22 +31,12 @@ type View =
   | { kind: 'askMic'; change: MicChange; answer: (yes: boolean) => void }
   | { kind: 'told'; title: string; description: string; notes?: readonly string[] };
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  // Revoked at once, some browsers save nothing.
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
 export function downloadPresetFile(
   settings: PresetSettings,
   about: Parameters<typeof presetFile>[1],
 ) {
   const file = presetFile(settings, about);
-  download(presetFileName(about.name), JSON.stringify(file, null, 2));
+  download(presetFileName(about.name), JSON.stringify(file, null, 2), 'application/json');
 }
 
 const problemText = (problem: PresetFileProblem) =>

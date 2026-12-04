@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import { resolveBasePath } from './config/basePath.ts';
+import { resolveVersion } from './config/version.ts';
 
-const { version } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as {
+const packageJson = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
+const version = resolveVersion(process.env.APP_VERSION, packageJson.version);
 
 export default defineConfig(({ command, isPreview }) => ({
   base: resolveBasePath(process.env.BASE_PATH, command === 'build' || isPreview === true),

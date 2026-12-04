@@ -6,6 +6,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ### Added
 
+- A landing page: open the editor or try the Demo, with an explanation where the browser has no Web Bluetooth, a reminder to back up your presets first, credits and links to the other LiveCues apps.
 - Connect to your Nano Cortex over Bluetooth from Chrome or Edge on desktop.
 - Try the editor without a Nano Cortex, using the Demo Device.
 - See all your Presets and load one.
@@ -29,3 +30,7 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - See which Preset each Footswitch Slot (A1, B1, A2, B2) holds under the Preset list, and assign a Preset to one (experimental).
 - A Tuner key in the top bar, also following the Tuner switched on with a footswitch: note, ±50 cent needle, reference A4 from 400 to 480 Hz and output mute.
 - A Tempo key in the top bar: set the Tempo with a knob, by typing or by tapping, for the Preset or globally; on firmware 2.3 and later, also the Metronome (on or off, volume, time signature, note and sound), which the editor remembers in your browser.
+- "Copy log" in the menu, which copies the log of what passed between the editor and your Nano Cortex, or downloads it as nanoeditor-log.txt.
+- "Report a problem" in the menu: look through the log, then copy it and open a prefilled new issue on GitHub. Nothing is sent by itself.
+- A help page with a section for each part of the editor; the editor's Help link opens the section for what is on screen.
+- The version in the footer of every page.

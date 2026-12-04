@@ -62,7 +62,7 @@ describe('connected editor', () => {
     expect(rows.getAllByRole('button')).toHaveLength(64);
     expect(row(/01 Glass Clean/)).toHaveAttribute('aria-current', 'true');
     const [help] = screen.getAllByRole('link', { name: 'Help' });
-    expect(help).toHaveAttribute('href', '/help/');
+    expect(help).toHaveAttribute('href', '/help/#signal-chain');
   });
 
   it('shows the Signal Chain with Amp selected, and selects another stage', async () => {

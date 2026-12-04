@@ -8,7 +8,7 @@ import { LandingPage } from './landing/LandingPage';
 
 describe('pages', () => {
   it('shows the name and tagline on the landing page', () => {
-    render(<LandingPage />);
+    render(<LandingPage supported />);
     expect(screen.getByRole('heading', { name: 'LiveCues NanoEditor' })).toBeInTheDocument();
     expect(
       screen.getByText('An unofficial editor for the Neural DSP Nano Cortex'),
@@ -24,5 +24,19 @@ describe('pages', () => {
   it('headlines the help page', () => {
     render(<HelpPage />);
     expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['landing', () => <LandingPage supported />],
+    [
+      'editor',
+      () => (
+        <EditorPage session={new Session(new DemoDevice())} demo supported onTryDemo={() => {}} />
+      ),
+    ],
+    ['help', () => <HelpPage />],
+  ])('shows the version in the footer of the %s page', (_name, page) => {
+    render(page());
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(`Version ${__APP_VERSION__}`);
   });
 });

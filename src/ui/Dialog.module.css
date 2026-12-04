@@ -19,6 +19,10 @@
   background: var(--chassis);
 }
 
+.wide {
+  width: min(56rem, calc(100vw - 2 * var(--space-4)));
+}
+
 .title {
   margin: 0 0 var(--space-3);
   font-size: var(--text-title);
