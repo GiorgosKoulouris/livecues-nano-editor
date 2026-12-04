@@ -4,13 +4,26 @@
  * Live report layouts from the AJs Creations protocol notes §8 and §14, and DrD85
  * v1.19 for the selector reports (both MIT).
  */
-import { AMP_KNOBS, CONTROL, GATE_SWITCH, SELECTOR, type AmpKnob } from './commands.ts';
+import {
+  AMP_KNOBS,
+  CONTROL,
+  GATE_SWITCH,
+  SELECTOR,
+  type AmpKnob,
+  type Footswitches,
+} from './commands.ts';
 import { CodecError } from './errors.ts';
 import { messageFromBytes, parseFrame } from './frame.ts';
 import { FX_BLOCKS, fxEnableSlot, fxModelById, fxSlot, travelToParam, type FxBlock } from './fx.ts';
 import { MessageType as T } from './messageTypes.ts';
 import { decodeAs, decodeMessage, type DecodedMessage, type MessageValue } from './messages.ts';
-import { captureRawToDb, gateRawToPercent, gateStateToPercent } from './values.ts';
+import {
+  cabTravelToFilter,
+  cabTravelToLevel,
+  captureRawToDb,
+  gateRawToPercent,
+  gateStateToPercent,
+} from './values.ts';
 
 /** A Capture or Cab Slot, one taken straight from the Library, or `null` for bypass. */
 export type SlotChoice = number | 'library' | null;
@@ -49,8 +62,40 @@ type PendingRead = {
   stale: boolean;
 };
 
+/** The Cab/IR settings of the Loaded Preset, which no state dump carries. */
+export type CabSettings = {
+  /** dB and Hz; `null` when the pedal leaves them out. */
+  level: number | null;
+  highPass: number | null;
+  lowPass: number | null;
+  /** A factory cab's; `position` is 1–6. `libraryIndex` is what `setCabMic` needs. */
+  factory: { libraryIndex: number; name: string; mic: string; position: number } | null;
+  mics: readonly string[];
+};
+
+export type CabName = { shortName: string; fullName: string };
+
+/** The Library's items, each at the position that addresses it. */
+export type Library = {
+  factoryCaptures: readonly string[];
+  userCaptures: readonly string[];
+  factoryCabs: readonly string[];
+  userIrs: readonly string[];
+};
+
 export type NanoCortexState = {
   firmware: string | null;
+  serial: string | null;
+  /** The 64 Preset names; this and the two slot lists are `null` until a dump brings them. */
+  presetNames: readonly string[] | null;
+  /** The names in the 25 Capture Slots. */
+  captureSlots: readonly string[] | null;
+  /** The names in the 5 Cab Slots. */
+  cabSlots: readonly CabName[] | null;
+  footswitches: Footswitches | null;
+  library: Library | null;
+  /** `null` until read, and again once the Preset or its Cab/IR changes. */
+  cabSettings: CabSettings | null;
   loadedPreset: LoadedPreset | null;
   /** Oldest first. */
   pendingReads: readonly PendingRead[];
@@ -60,17 +105,26 @@ export type Input =
   /** A message from the pedal, as `Reassembler` returns it. */
   | { received: Uint8Array }
   /** A frame as a command returns it. */
-  | { sent: Uint8Array };
+  | { sent: Uint8Array }
+  /** The oldest parameter read got no response in time and will not be waited for. */
+  | { readTimedOut: true };
 
 export const initialState = (): NanoCortexState => ({
   firmware: null,
+  serial: null,
+  presetNames: null,
+  captureSlots: null,
+  cabSlots: null,
+  footswitches: null,
+  library: null,
+  cabSettings: null,
   loadedPreset: null,
   pendingReads: [],
 });
 
-const SLOTS_PER_BANK = 5;
+export const SLOTS_PER_BANK = 5;
 /** One past the real slots: taken straight from the Library. */
-const LIBRARY_POSITION = SLOTS_PER_BANK + 1;
+export const LIBRARY_POSITION = SLOTS_PER_BANK + 1;
 
 function captureSlot(bank: number, position: number): SlotChoice {
   if (position === 0) return null;
@@ -271,15 +325,99 @@ function afterSent(state: NanoCortexState, frame: Uint8Array): NanoCortexState {
   return { ...state, pendingReads: [...state.pendingReads, { block, stale: false }] };
 }
 
+/** What a dump says besides the Loaded Preset. Lists it was not asked for are left out. */
+function listsFrom(dump: MessageValue<typeof T.StateResponse>, before: NanoCortexState) {
+  return {
+    presetNames: dump.presets?.map((p) => p.name ?? '') ?? before.presetNames,
+    captureSlots: dump.captures?.map((c) => c.name ?? '') ?? before.captureSlots,
+    cabSlots:
+      dump.irs?.map((ir) => ({ shortName: ir.shortName ?? '', fullName: ir.fullName ?? '' })) ??
+      before.cabSlots,
+    footswitches: {
+      a1: dump.footswitchA1 ?? 0,
+      b1: dump.footswitchB1 ?? 0,
+      a2: dump.footswitchA2 ?? 0,
+      b2: dump.footswitchB2 ?? 0,
+    },
+    serial: before.serial ?? (dump.deviceId || null),
+  };
+}
+
+/** The Footswitch Slots a type-29 reports: -1 keeps a slot, a left-out one is Preset 0. */
+function footswitchesAfter(
+  before: Footswitches | null,
+  value: MessageValue<typeof T.SetPresetSlotsRequest>,
+): Footswitches | null {
+  const { footswitchA1: a1, footswitchB1: b1, footswitchA2: a2, footswitchB2: b2 } = value;
+  // A report that names none of them says nothing about them; otherwise a left-out one is 0.
+  if (!before || [a1, b1, a2, b2].every((v) => v === undefined)) return before;
+  const now = (reported: number | undefined, old: number) =>
+    reported === undefined ? 0 : reported === -1 ? old : reported;
+  return {
+    a1: now(value.footswitchA1, before.a1),
+    b1: now(value.footswitchB1, before.b1),
+    a2: now(value.footswitchA2, before.a2),
+    b2: now(value.footswitchB2, before.b2),
+  };
+}
+
+function libraryFrom(value: MessageValue<typeof T.RetrieveLibraryContentResponse>): Library {
+  return {
+    factoryCaptures: value.factoryCaptures?.map((c) => c.name ?? '') ?? [],
+    userCaptures: value.userCaptures?.map((c) => c.name ?? '') ?? [],
+    factoryCabs: value.factoryIrs ?? [],
+    userIrs: value.userIrs ?? [],
+  };
+}
+
+function cabSettingsFrom({
+  cab,
+  mics = [],
+  params,
+}: MessageValue<typeof T.CabSettingsResponse>): CabSettings {
+  const read = (travel: number | undefined, to: (travel: number) => number) =>
+    travel === undefined ? null : to(travel);
+  return {
+    level: read(params?.level, cabTravelToLevel),
+    highPass: read(params?.highPass, (n) => cabTravelToFilter('highPass', n)),
+    lowPass: read(params?.lowPass, (n) => cabTravelToFilter('lowPass', n)),
+    factory: cab?.mic
+      ? {
+          libraryIndex: cab.index ?? 0,
+          name: cab.name ?? '',
+          mic: cab.mic,
+          position: (cab.position ?? 0) + 1,
+        }
+      : null,
+    mics,
+  };
+}
+
+/** Drops the cab settings once they belong to another Preset or another Cab/IR. */
+function withCurrentCab(before: NanoCortexState, after: NanoCortexState): NanoCortexState {
+  const [old, now] = [before.loadedPreset, after.loadedPreset];
+  const same =
+    old?.index === now?.index &&
+    old?.cabIr.slot === now?.cabIr.slot &&
+    (old?.cabIr.name === now?.cabIr.name || now?.cabIr.name === null);
+  return same ? after : { ...after, cabSettings: null };
+}
+
 /**
  * The state after one frame. Sent writes do not change the Loaded Preset, which
  * follows only what the pedal reports. Throws `CodecError` on a malformed frame.
  */
 export function next(state: NanoCortexState, input: Input): NanoCortexState {
+  if ('readTimedOut' in input) return { ...state, pendingReads: state.pendingReads.slice(1) };
   if ('sent' in input) return afterSent(state, input.sent);
 
   const message = decodeMessage(messageFromBytes(input.received));
   if (!message) return state;
+  const after = afterReceived(state, message);
+  return after === state ? state : withCurrentCab(state, after);
+}
+
+function afterReceived(state: NanoCortexState, message: DecodedMessage): NanoCortexState {
   const before = state.loadedPreset;
 
   switch (message.type) {
@@ -288,18 +426,27 @@ export function next(state: NanoCortexState, input: Input): NanoCortexState {
       const loadedPreset = fromDump(message.value, firmware, before);
       const changed = before ? changedBlocks(before, loadedPreset) : [];
       const pendingReads = staleReads(state.pendingReads, changed);
-      return { firmware, loadedPreset, pendingReads };
+      return { ...state, ...listsFrom(message.value, state), firmware, loadedPreset, pendingReads };
     }
-    case T.DeviceInfoResponse:
-      return { ...state, firmware: message.value.firmware || state.firmware };
+    case T.DeviceInfoResponse: {
+      const { firmware, serial } = message.value;
+      return { ...state, firmware: firmware || state.firmware, serial: serial || state.serial };
+    }
+    case T.RetrieveLibraryContentResponse:
+      return { ...state, library: libraryFrom(message.value) };
+    case T.CabSettingsResponse:
+      return { ...state, cabSettings: cabSettingsFrom(message.value) };
     case T.FxParameterReadResponse:
       return afterReadResponse(state, message.value.values ?? []);
     case T.SetPresetSlotsRequest: {
       // -1 changes Footswitch Slots only. Otherwise the pedal loaded a Preset, and
       // which FX Blocks are on is unknown until its dump: reading an off one is unsafe.
-      if (message.value.presetIndex === -1) return state;
+      const footswitches = footswitchesAfter(state.footswitches, message.value);
+      if (message.value.presetIndex === -1) {
+        return footswitches === state.footswitches ? state : { ...state, footswitches };
+      }
       const pendingReads = staleReads(state.pendingReads, FX_BLOCKS);
-      return { ...state, loadedPreset: null, pendingReads };
+      return { ...state, footswitches, loadedPreset: null, pendingReads };
     }
     default: {
       if (!before) return state;

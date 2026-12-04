@@ -18,3 +18,11 @@ export function uses23Encodings(version: string): boolean {
   const [major, minor] = parsed;
   return major > 2 || (major === 2 && minor >= 3);
 }
+
+export type FirmwareSupport = 'supported' | 'untested';
+
+/** 2.2.1 and 2.3.x are supported; anything else may misbehave. */
+export function firmwareSupport(version: string): FirmwareSupport {
+  const [major, minor, patch] = parseFirmware(version) ?? [];
+  return major === 2 && (minor === 3 || (minor === 2 && patch === 1)) ? 'supported' : 'untested';
+}
