@@ -2,13 +2,13 @@
  * Snapshots (spec §8), kept in IndexedDB by the pedal's serial number, the latest
  * `SNAPSHOTS_PER_PEDAL` of each.
  */
+import type { StoredPart } from './baseline.ts';
 import type { PresetSettings } from './presetSettings.ts';
 import type { Session } from './session.ts';
 
 export const SNAPSHOTS_PER_PEDAL = 10;
 const DATABASE = 'nanoeditor';
 const STORE = 'snapshots';
-const WAIT = { poll: 50, most: 4000 } as const;
 
 export type Snapshot = {
   /** The pedal's serial number. */
@@ -20,6 +20,8 @@ export type Snapshot = {
   taken: number;
   firmware: string;
   settings: PresetSettings;
+  /** The parts that could not be read; left out when it is complete. */
+  missing?: StoredPart[];
 };
 
 export type StoredSnapshot = Snapshot & { id: number };
@@ -71,9 +73,19 @@ export function listSnapshots(pedal: string): Promise<StoredSnapshot[]> {
   });
 }
 
-/** Whether a Snapshot can be taken before slot `index` is overwritten. */
-export const canSnapshot = (session: Session, index: number): boolean =>
-  !!session.store.getState().serial && session.storedSettings(index) !== null;
+/** What a Snapshot of slot `index` would be, if it were taken now. */
+export type SnapshotCheck =
+  | { kind: 'none' }
+  | { kind: 'reading' }
+  /** `missing` is empty when it would be complete. */
+  | { kind: 'ready'; missing: StoredPart[] };
+
+export function checkSnapshot(session: Session, index: number): SnapshotCheck {
+  if (!session.store.getState().serial) return { kind: 'none' };
+  if (session.readingStored) return { kind: 'reading' };
+  if (!session.storedSettings(index)) return { kind: 'none' };
+  return { kind: 'ready', missing: session.missingStored };
+}
 
 /** Has `session` take a Snapshot before it overwrites a Preset. */
 export function keepSnapshots(session: Session): void {
@@ -82,13 +94,14 @@ export function keepSnapshots(session: Session): void {
 
 /** The `beforeOverwrite` step: does nothing where no Snapshot can be taken. */
 export async function takeSnapshot(session: Session, index: number): Promise<void> {
-  // Right after a load or a Save, the cab and FX Block reads may still be on their way.
-  for (let waited = 0; session.readingStored && waited < WAIT.most; waited += WAIT.poll) {
-    await new Promise((resolve) => setTimeout(resolve, WAIT.poll));
-  }
+  const load = session.loads;
+  await session.storedSettled();
   const { serial, firmware } = session.store.getState();
   const settings = session.storedSettings(index);
-  if (!serial || !firmware || !settings) return;
+  if (session.loads !== load || !serial || !firmware || !settings) return;
   const name = session.presetName(index);
-  await addSnapshot({ pedal: serial, name, index, taken: Date.now(), firmware, settings });
+  const lacked = session.missingStored;
+  const missing = lacked.length > 0 ? lacked : undefined;
+  const about = { pedal: serial, name, index, taken: Date.now(), firmware };
+  await addSnapshot({ ...about, settings, ...(missing && { missing }) });
 }

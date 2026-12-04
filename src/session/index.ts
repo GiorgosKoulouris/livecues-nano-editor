@@ -21,7 +21,14 @@ export {
 } from './presetSettings.ts';
 export { presetNameProblems, type PresetNameProblem } from './presetName.ts';
 export { Session } from './session.ts';
-export { canSnapshot, listSnapshots, keepSnapshots, type StoredSnapshot } from './snapshots.ts';
+export { lacksValues, type StoredPart } from './baseline.ts';
+export {
+  checkSnapshot,
+  listSnapshots,
+  keepSnapshots,
+  type SnapshotCheck,
+  type StoredSnapshot,
+} from './snapshots.ts';
 export { Store, type EditorState, type LivePreset } from './store.ts';
 export {
   TransportError,

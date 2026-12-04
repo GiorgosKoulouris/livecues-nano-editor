@@ -3,18 +3,20 @@
 /** Snapshots of the stored Preset, taken before it is overwritten. */
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseFrame } from '../codec/frame.ts';
 import { FX_BLOCKS } from '../codec/index.ts';
+import { MessageType as T } from '../codec/messageTypes.ts';
 import { DEMO_DATA } from '../demo/data.ts';
 import { connectedDemo, wait } from '../demo/testing.fixtures.ts';
 import { applySettings } from './presetSettings.ts';
 import {
   addSnapshot,
-  canSnapshot,
+  checkSnapshot,
   keepSnapshots,
   listSnapshots,
   takeSnapshot,
 } from './snapshots.ts';
-import { connected } from './testing.fixtures.ts';
+import { connected, packets } from './testing.fixtures.ts';
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
@@ -134,7 +136,7 @@ describe('Snapshots', () => {
   it('takes none where the pedal had Unsaved Changes at the connection', async () => {
     const { session } = await connected({ dirty: true });
     expect(session.storedSettings(0)).toBeNull();
-    expect(canSnapshot(session, 0)).toBe(false);
+    expect(checkSnapshot(session, 0)).toEqual({ kind: 'none' });
     await takeSnapshot(session, 0);
     expect(await listSnapshots(session.store.getState().serial!)).toEqual([]);
   });
@@ -175,5 +177,153 @@ describe('Snapshots', () => {
     vi.stubGlobal('indexedDB', undefined);
     expect(await finished(session.save())).toBe(false);
     expect(session.log.export()).not.toContain('SavePresetRequest');
+  });
+});
+
+describe('Snapshots of Stored Settings that are not all read', () => {
+  /** The pedal leaves the next `times` requests of `type` unanswered. */
+  function unanswered(
+    device: Awaited<ReturnType<typeof demo>>['device'],
+    type: number,
+    times = 99,
+  ) {
+    const write = device.write.bind(device);
+    let left = times;
+    return vi.spyOn(device, 'write').mockImplementation(async (frame) => {
+      if (parseFrame(frame).type === type && left > 0) left--;
+      else await write(frame);
+    });
+  }
+  const reload = (session: Awaited<ReturnType<typeof demo>>['session']) =>
+    session.perform({ type: 'selectPreset', index: 0 });
+
+  it('records a given-up read, and tries none again for it', async () => {
+    const { session, device, settle } = await demo();
+    const write = unanswered(device, T.CabSettingsRequest);
+    reload(session);
+    await wait(20_000);
+    expect(session.readingStored).toBe(false);
+    write.mockClear();
+
+    for (let i = 0; i < 2; i++) {
+      const before = Date.now();
+      expect(await finished(session.save())).toBe(true);
+      // Nothing is waited for: `finished` itself takes a little over 2 s.
+      expect(Date.now() - before).toBeLessThan(3000);
+      await settle();
+    }
+    const sent = write.mock.calls.map(([frame]) => parseFrame(frame).type);
+    expect(sent).not.toContain(T.CabSettingsRequest);
+    expect((await listSnapshots(SERIAL)).map((s) => s.missing)).toEqual([['cab'], ['cab']]);
+  });
+
+  it('waits for a read that takes longer than 4 s', async () => {
+    const { session, device } = await demo();
+    unanswered(device, T.CabSettingsRequest, 2);
+    reload(session);
+    await wait(500);
+    expect(await finished(session.save())).toBe(true);
+
+    const [snapshot] = await listSnapshots(SERIAL);
+    expect(snapshot!.settings.cabIr.level).not.toBeNull();
+    expect(snapshot!.missing).toBeUndefined();
+  });
+
+  it('counts an FX Block switched off before its read as missing', async () => {
+    const { session, state } = await demo();
+    const { fxBlocks } = state().loadedPreset!;
+    const on = FX_BLOCKS.filter((b) => fxBlocks[b].enabled && fxBlocks[b].values?.length);
+    const block = on.at(-1)!;
+    reload(session);
+    while (session.storedSettings(0) === null) await wait(1);
+    session.perform({ type: 'setFxEnabled', block, on: false });
+    await wait(10_000);
+
+    expect(session.readingStored).toBe(false);
+    expect(await finished(session.save())).toBe(true);
+    expect((await listSnapshots(SERIAL))[0]!.missing).toEqual([block]);
+  });
+
+  it('does not take values from before the load for a given-up part', async () => {
+    const { session, device, state } = await demo();
+    const { fxBlocks } = state().loadedPreset!;
+    const on = FX_BLOCKS.filter((b) => fxBlocks[b].enabled && fxBlocks[b].values?.length);
+    unanswered(device, T.FxParameterReadRequest);
+    reload(session);
+    await wait(30_000);
+    for (let i = 0; i < 2; i++) expect(await finished(session.save())).toBe(true);
+
+    for (const snapshot of await listSnapshots(SERIAL)) {
+      expect(snapshot.missing).toEqual(on);
+      expect(snapshot.settings.fxBlocks[on[0]!]!.values).toBeUndefined();
+    }
+  });
+
+  it('keeps a part given up though a later read of it answers', async () => {
+    const { session, device, settle } = await demo();
+    const spy = unanswered(device, T.CabSettingsRequest);
+    reload(session);
+    await wait(20_000);
+    spy.mockRestore();
+    // The pedal says that something changed, so the cab settings are read for the panel.
+    const read = vi.spyOn(device, 'write');
+    // A BypassControl that names no slot: something changed, read the state again.
+    packets(T.BypassControl, { event: 1 }).forEach((packet) => device.onFrame!(packet));
+    await settle();
+    expect(read.mock.calls.map(([f]) => parseFrame(f).type)).toContain(T.CabSettingsRequest);
+
+    expect(session.missingStored).toEqual(['cab']);
+    expect(session.storedSettings(0)!.cabIr.level).toBeNull();
+  });
+
+  it.each(['a Preset change on the pedal', 'a lost connection'])(
+    'ends the wait at %s, with nothing written',
+    async (what) => {
+      const { session, device } = await demo();
+      unanswered(device, T.CabSettingsRequest);
+      reload(session);
+      await wait(500);
+      const saving = session.save();
+      await wait(500);
+      if (what === 'a lost connection') device.drop();
+      else device.pressFootswitch('b1');
+
+      expect(await finished(saving)).toBe(false);
+      expect(session.log.export()).not.toContain('SavePresetRequest');
+      expect(await listSnapshots(SERIAL)).toEqual([]);
+    },
+  );
+
+  it('writes nothing of a restore if the pedal changes the Preset during its wait', async () => {
+    const { session, device } = await demo();
+    const settings = session.storedSettings(0)!;
+    // The values from before the load are still shown, while their new reads are not in.
+    unanswered(device, T.FxParameterReadRequest);
+    reload(session);
+    await wait(500);
+    const shown = session.store.getState();
+    expect(session.readingStored).toBe(true);
+    expect(shown.cabSettings).not.toBeNull();
+    expect(
+      FX_BLOCKS.every(
+        (b) => !shown.loadedPreset!.fxBlocks[b].enabled || shown.loadedPreset!.fxBlocks[b].values,
+      ),
+    ).toBe(true);
+    const applying = applySettings(session, settings, { confirmMic: async () => true });
+    await wait(500);
+    const perform = vi.spyOn(session, 'perform');
+    device.pressFootswitch('b1');
+    await wait(60_000);
+
+    expect((await applying).done).toBe(false);
+    expect(perform).not.toHaveBeenCalled();
+  });
+
+  it('ends the wait when the state is never reported', async () => {
+    const { session, device } = await demo();
+    unanswered(device, T.StateRequest);
+    reload(session);
+    await wait(60_000);
+    expect(session.readingStored).toBe(false);
   });
 });

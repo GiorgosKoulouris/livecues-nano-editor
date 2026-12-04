@@ -374,11 +374,73 @@ describe('losing the connection', () => {
 });
 
 describe('replies that do not fit', () => {
+  const fxReads = (transport: FakeTransport) =>
+    transport.takeTypes().filter((type) => type === T.FxParameterReadRequest).length;
+
   it('tries a lost parameter read again, a limited number of times', async () => {
     const { pedal, transport } = await connected();
     pedal.send(T.FxModel, { slot: 0, model: 7027 });
     await wait((TIMING.fxReply + TIMING.fxHold) * 5);
     expect(transport.takeTypes()).toEqual(Array(3).fill(T.FxParameterReadRequest));
+  });
+
+  it.each<[string, number, (on: Awaited<ReturnType<typeof connected>>) => void]>([
+    [
+      'another Preset is loaded',
+      3,
+      ({ session }) => session.perform({ type: 'selectPreset', index: 3 }),
+    ],
+    [
+      'the same Preset is loaded again',
+      13,
+      ({ session }) => session.perform({ type: 'selectPreset', index: 13 }),
+    ],
+    [
+      'the pedal changes the Preset',
+      3,
+      ({ pedal }) => pedal.send(T.SetPresetSlotsRequest, { event: 1, presetIndex: 3 }),
+    ],
+  ])('tries a parameter read afresh once %s', async (_, presetIndex, load) => {
+    const on = await connected();
+    const { pedal, transport } = on;
+    pedal.send(T.FxModel, { slot: 0, model: 7027 });
+    await wait((TIMING.fxReply + TIMING.fxHold) * 5);
+    expect(fxReads(transport)).toBe(3);
+
+    load(on);
+    await wait(TIMING.readBack);
+    pedal.dump({ presetIndex, fxModelPre1: 7027 });
+    await wait();
+    expect(fxReads(transport)).toBe(1);
+    await wait(TIMING.fxReply + TIMING.fxHold);
+    expect(fxReads(transport)).toBe(1);
+  });
+
+  it('tries afresh when only a dump shows that another Preset came', async () => {
+    // Read with Unsaved Changes, so that no stored settings are held.
+    const { pedal, transport } = await connected({ dirty: true });
+    pedal.send(T.FxModel, { slot: 0, model: 7027 });
+    await wait((TIMING.fxReply + TIMING.fxHold) * 5);
+    pedal.send(T.BypassControl, { event: 1 });
+    await wait(TIMING.pedalChange);
+    transport.sent = [];
+    pedal.dump({ presetIndex: 3, fxModelPre1: 7027 });
+    await wait((TIMING.fxReply + TIMING.fxHold) * 5);
+    expect(fxReads(transport)).toBe(3);
+  });
+
+  it('does not count a read of the Preset before against the one that came', async () => {
+    const { pedal, transport, session } = await connected();
+    pedal.send(T.FxModel, { slot: 0, model: 7027 });
+    await wait();
+    // Still unanswered when the other Preset is chosen.
+    session.perform({ type: 'selectPreset', index: 3 });
+    await wait(TIMING.readBack);
+    await wait(TIMING.fxReply);
+    transport.sent = [];
+    pedal.dump({ presetIndex: 3, fxModelPre1: 7027 });
+    await wait((TIMING.fxReply + TIMING.fxHold) * 5);
+    expect(fxReads(transport)).toBe(3);
   });
 
   it('waits past an unasked dump for the one with the lists', async () => {

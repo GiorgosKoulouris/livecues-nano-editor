@@ -16,6 +16,7 @@ import {
   type PresetFileProblem,
   type PresetSettings,
   type Session,
+  type StoredPart,
 } from '../../session';
 import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
@@ -23,6 +24,10 @@ import { Key } from '../../ui/Key';
 import { download } from './download';
 import styles from './Editor.module.css';
 import { stageName } from './stages';
+import { partNames } from './useSnapshotCheck';
+
+/** What a restore applies: a Snapshot says what it lacks. */
+type Applied = PresetFile & { missing?: StoredPart[] };
 
 type View =
   | { kind: 'askOff'; index: number; count: number }
@@ -105,7 +110,7 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
   };
 
   /** `source` words the dialogs: a Preset File import or a Snapshot restore. */
-  const apply = async ({ name, settings }: PresetFile, source: 'import' | 'restore') => {
+  const apply = async ({ name, settings, missing }: Applied, source: 'import' | 'restore') => {
     const busy: View = { kind: 'busy', title: t(`${source}.busy`) };
     setView(busy);
     const { done, warnings } = await applySettings(session, settings, {
@@ -119,6 +124,7 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
         }),
     });
     const notes = warnings.map(warningText);
+    if (missing) notes.unshift(t('restore.lacks', { parts: partNames(missing) }));
     if (done) tell(t(`${source}.doneTitle`, { name }), t('import.done'), notes);
     else tell(t(`${source}.failedTitle`), t(`${source}.stopped`), notes);
   };
@@ -191,7 +197,7 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
     );
   }
 
-  const restore = (snapshot: PresetFile) => guard(() => void apply(snapshot, 'restore'));
+  const restore = (snapshot: Applied) => guard(() => void apply(snapshot, 'restore'));
 
   return { exportPreset, importFile, restore, dialog };
 }

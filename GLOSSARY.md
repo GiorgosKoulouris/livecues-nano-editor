@@ -100,6 +100,10 @@ _Avoid_: exchange, switch (which suggests loading)
 A file on the user's computer that holds one **Preset**'s full settings, made by exporting from the editor and written back to the **Nano Cortex** by importing.
 _Avoid_: backup, patch file, export
 
+**Stored Settings**:
+The settings a **Preset** slot holds for the **Loaded Preset**, without its **Unsaved Changes**; a **Snapshot** of the **Loaded Preset** is made from them.
+_Avoid_: stored baseline, saved state, original
+
 **Snapshot**:
 A copy of a **Preset**'s settings that the editor keeps in the browser automatically just before that **Preset** is overwritten on the **Nano Cortex**, so the overwrite can be undone by loading the **Snapshot** back as **Unsaved Changes**.
 _Avoid_: backup, version, history entry

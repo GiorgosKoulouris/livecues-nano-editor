@@ -4,6 +4,11 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- A Save or Delete now waits until the settings for its Snapshot have been read, however long that takes. If some could not be read, it names them and asks first, and the Snapshots list and a restore say what the Snapshot lacks.
+- An FX Block whose settings could not be read in one Preset is given its full retries again in the next Preset loaded.
+
 ## [0.0.0] - 2026-12-04
 
 ### Added

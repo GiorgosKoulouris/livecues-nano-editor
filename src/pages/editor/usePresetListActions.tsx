@@ -3,7 +3,7 @@
  * tell with (spec §8).
  */
 import { useId, useState, type FormEvent } from 'react';
-import { canSnapshot, presetNameProblems, type Session } from '../../session';
+import { presetNameProblems, type Session } from '../../session';
 import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
 import { Key } from '../../ui/Key';
@@ -12,6 +12,7 @@ import { useExperimental } from './experimental';
 import { PresetChoiceDialog } from './PresetChoiceDialog';
 import { presetLabel, slotNumber } from './slotNumber';
 import { useEditorState } from './useEditorState';
+import { snapshotWarning, useSnapshotCheck } from './useSnapshotCheck';
 
 export type RowAction = 'copy' | 'swap' | 'delete';
 
@@ -30,6 +31,10 @@ export function usePresetListActions(session: Session, guard: (action: () => voi
     swap: useExperimental('swap'),
     delete: useExperimental('delete'),
   };
+
+  // Only deleting the Loaded Preset takes a Snapshot.
+  const deleting = view?.kind === 'delete' && view.index === view.loaded ? view.index : null;
+  const check = useSnapshotCheck(session, deleting);
 
   // A question is about the Presets as they were: it lapses if the pedal changes the
   // Loaded Preset or goes away, or the action is switched off.
@@ -100,18 +105,17 @@ export function usePresetListActions(session: Session, guard: (action: () => voi
         open
         onOpenChange={(open) => !open && close()}
         title={t('delete.title', about(index))}
-        description={t(
-          index !== loaded
-            ? 'delete.other'
-            : canSnapshot(session, index)
-              ? 'delete.loaded'
-              : 'delete.noSnapshot',
-        )}
+        description={
+          check
+            ? (snapshotWarning(check, 'delete.noSnapshot') ?? t('delete.loaded'))
+            : t('delete.other')
+        }
       >
         <Key onClick={close}>{t('rearrange.cancel')}</Key>
         <Key
           variant="danger"
           exp={gates.delete.exp}
+          disabled={check?.kind === 'reading'}
           onClick={() => {
             close();
             // Only deleting the Loaded Preset gives up its Unsaved Changes.

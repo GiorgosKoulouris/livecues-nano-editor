@@ -165,6 +165,11 @@ export const en = {
   'save.title': 'Save without a Snapshot?',
   'save.noSnapshot':
     'No Snapshot can be taken before a Save, because the editor has not read what this Preset’s slot holds. Saving replaces it.',
+  'save.waitingTitle': 'Save',
+  'save.incompleteTitle': 'Save with an incomplete Snapshot?',
+  'snapshot.reading': 'Still reading the settings this Preset’s slot holds, for the Snapshot…',
+  'snapshot.incomplete':
+    'The Snapshot will lack the settings of {parts}, which the editor could not read. It can’t restore them.',
   'save.confirm': 'Save',
   'save.cancel': 'Cancel',
   'editor.snapshots': 'Snapshots',
@@ -178,10 +183,12 @@ export const en = {
   'snapshots.reading': 'Reading Snapshots…',
   'snapshots.failed': 'The Snapshots could not be read from this browser’s storage.',
   'snapshots.slot': 'Slot {slot}',
+  'snapshots.lacks': 'Lacks the settings of {parts}',
   'snapshots.restore': 'Restore',
   'snapshots.export': 'Export',
   'snapshots.close': 'Close',
   'restore.busy': 'Restoring…',
+  'restore.lacks': 'This Snapshot lacks the settings of {parts}, so they were not restored.',
   'restore.doneTitle': 'Restored “{name}”',
   'restore.failedTitle': 'Restore failed',
   'restore.stopped':
@@ -353,7 +360,7 @@ export const en = {
   'help.presets.unsaved':
     'An asterisk marks Unsaved Changes. They are lost when another Preset is loaded or the pedal is switched off. Before the editor itself would discard them, it asks you to Save, Discard or Cancel. A footswitch on the pedal does not ask: the editor follows it and tells you the changes were discarded.',
   'help.presets.save':
-    'Save stores the Loaded Preset’s live settings in its own slot. A Snapshot is taken first; if none can be, the editor asks before it saves.',
+    'Save stores the Loaded Preset’s live settings in its own slot. A Snapshot is taken first, once the editor has finished reading what the slot holds; if none can be, or it would be incomplete, the editor asks before it saves.',
   'help.presets.rename': 'Rename gives the Loaded Preset a new name.',
   'help.presets.name':
     'A Preset name needs at least 4 characters, must differ from every other Preset’s, and may take at most 64 bytes (some characters take several).',
@@ -381,7 +388,7 @@ export const en = {
   'help.files.snapshots':
     'A Snapshot is taken automatically before each Save and before deleting the Loaded Preset. This browser keeps the latest 10 for each pedal, so clearing the site’s data removes them. Open Snapshots in the menu to see them and export any as a Preset File.',
   'help.files.none':
-    'No Snapshot can be taken if the editor has not read what the Preset’s slot holds, for example because the Preset already had Unsaved Changes when you connected. The editor then says so before a Save or Delete. FX Blocks that were off are recorded as Model and off state only.',
+    'No Snapshot can be taken if the editor has not read what the Preset’s slot holds, for example because the Preset already had Unsaved Changes when you connected. The editor then says so before a Save or Delete. FX Blocks that were off are recorded as Model and off state only. If some settings could not be read, the question names them, and the Snapshots list and a restore say what the Snapshot lacks; load the Preset again to have them read again.',
   'help.files.restore':
     'Restore, an Experimental Action, loads a Snapshot into the Loaded Preset as Unsaved Changes. It saves no Preset by itself, and asks about a factory cab’s mic as Import does.',
   'help.tuner.title': 'Tuner and Tempo',

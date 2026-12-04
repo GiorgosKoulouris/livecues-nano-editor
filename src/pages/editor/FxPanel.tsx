@@ -10,6 +10,7 @@ import {
   type FxCategory,
   type FxParam,
 } from '../../codec';
+import { lacksValues } from '../../session';
 import { t } from '../../strings';
 import { CategoryGlyph } from '../../ui/CategoryGlyph';
 import { Dropdown } from '../../ui/Dropdown';
@@ -69,9 +70,7 @@ export function FxPanel({ block, preset, disabled, onEdit }: PanelProps & { bloc
         onValueChange={(id) => onEdit({ type: 'setFxModel', block, model: Number(id) })}
       />
       {!enabled && <p className={styles.note}>{t('fx.off')}</p>}
-      {enabled && model && !values && model.params.length > 0 && (
-        <p className={styles.note}>{t('fx.reading')}</p>
-      )}
+      {lacksValues(preset, block) && <p className={styles.note}>{t('fx.reading')}</p>}
       {enabled &&
         model &&
         values &&

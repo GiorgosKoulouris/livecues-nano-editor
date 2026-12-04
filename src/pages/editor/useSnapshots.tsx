@@ -7,6 +7,7 @@ import { Key } from '../../ui/Key';
 import styles from './Editor.module.css';
 import { useExperimental } from './experimental';
 import { slotNumber } from './slotNumber';
+import { partNames } from './useSnapshotCheck';
 import { useEditorState } from './useEditorState';
 import { downloadPresetFile, usePresetFiles } from './usePresetFiles';
 
@@ -67,6 +68,11 @@ export function useSnapshots(session: Session, guard: (action: () => void) => vo
                   >
                     {when.format(snapshot.taken)}
                   </time>
+                  {snapshot.missing && (
+                    <span className={styles.snapshotLacks}>
+                      {t('snapshots.lacks', { parts: partNames(snapshot.missing) })}
+                    </span>
+                  )}
                   <span className={styles.snapshotKeys}>
                     {restoring.available && (
                       <Key

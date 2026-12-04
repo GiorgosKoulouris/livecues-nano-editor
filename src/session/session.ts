@@ -43,7 +43,7 @@ import {
   type SlotSelection,
   type Write,
 } from './actions.ts';
-import { Baseline } from './baseline.ts';
+import { lacksValues, StoredSettings, type StoredPart } from './baseline.ts';
 import { FrameLog } from './log.ts';
 import { loadMetronome } from './metronome.ts';
 import type { PresetSettings } from './presetSettings.ts';
@@ -90,6 +90,8 @@ type Outstanding = {
   listChanges: number;
   attempt: number;
   block?: FxBlock;
+  /** Of a Preset since replaced: giving it up is not a failure of its FX Block. */
+  stale?: boolean;
   cab?: string;
   timer?: ReturnType<typeof setTimeout>;
 };
@@ -101,19 +103,14 @@ const replyTo = (kind: ReadKind): ReplyTo =>
 const cabKey = ({ loadedPreset: p }: NanoCortexState) =>
   p && p.cabIr.slot !== null ? `${p.index}/${p.cabIr.slot}/${p.cabIr.name}` : null;
 
-/** Whether an FX Block is on, has parameters and lacks their values. */
-function lacksValues(state: NanoCortexState, block: FxBlock): boolean {
-  const fx = state.loadedPreset?.fxBlocks[block];
-  return !!fx?.enabled && fx.values === null && !!fxModelById(fx.model)?.params.length;
-}
-
 /** Whether `after` newly lacks the values of an FX Block. */
 function newlyLacks(before: NanoCortexState, after: NanoCortexState, block: FxBlock) {
-  if (!lacksValues(after, block)) return false;
-  const [old, now] = [before.loadedPreset, after.loadedPreset!];
+  const [old, now] = [before.loadedPreset, after.loadedPreset];
+  if (!now || !lacksValues(now, block)) return false;
   return (
-    !lacksValues(before, block) ||
-    old?.index !== now.index ||
+    !old ||
+    !lacksValues(old, block) ||
+    old.index !== now.index ||
     old.fxBlocks[block].model !== now.fxBlocks[block].model
   );
 }
@@ -135,7 +132,7 @@ export class Session {
   private outstanding: Outstanding | null = null;
   private readonly wanted = new Set<ReadKind>();
   private readonly wantedFx = new Set<FxBlock>();
-  /** Parameter reads given up in a row, by FX Block. */
+  /** Parameter reads of the Loaded Preset given up in a row, by FX Block. */
   private readonly fxFailures = new Map<FxBlock, number>();
   /** Counts what may have switched FX Blocks, and how far a state dump has caught up. */
   private changes = 0;
@@ -183,12 +180,11 @@ export class Session {
   private readonly awaited = new Map<Confirmation, (ok: boolean) => void>();
   /** Names sent in a Rename that the Preset list read may not show yet, by slot. */
   private readonly newNames = new Map<number, string>();
-  /** The stored baseline of the Loaded Preset; `null` if it is not known. */
-  private baseline: Baseline | null = null;
-  /** A Preset was loaded, and no dump has shown what its slot holds yet. */
-  private awaitingBaseline = true;
-  /** What the slot holds once the Save under way is confirmed. */
-  private savedBaseline: Baseline | null = null;
+  private readonly stored = new StoredSettings((part) =>
+    part === 'dump' ? this.readingState : this.coming(part),
+  );
+  /** Counts how often what was held of the Loaded Preset has been dropped. */
+  private loadCount = 0;
   /** Bumped when a connection ends, so that a late `connect` result is ignored. */
   private generation = 0;
 
@@ -281,13 +277,13 @@ export class Session {
     // A Save stores what is selected, so it cannot wait for the answer.
     if (action.type === 'savePreset') this.selectAwaited();
     if (write.selectAfter) this.awaitSlotLoad(write.selectAfter);
-    if (write.discards) this.forgetBaseline();
+    if (write.discards) this.presetReplaced();
     // A Move may put another Preset in the Loaded Preset's slot.
     if (action.type === 'movePreset' && loaded !== undefined) {
       const { from, to } = action;
-      if (loaded >= Math.min(from, to) && loaded <= Math.max(from, to)) this.forgetBaseline();
+      if (loaded >= Math.min(from, to) && loaded <= Math.max(from, to)) this.presetReplaced();
     }
-    this.baselines.forEach((baseline) => baseline.edited(action));
+    this.stored.edited(action);
     this.send(action.type, write);
     this.predictTuner(action);
     const { loadingPreset } = this.store.getState();
@@ -447,16 +443,50 @@ export class Session {
   }
 
   /**
-   * The settings that slot `index` holds, as far as they were read. `null` unless it
+   * The Stored Settings of slot `index`, as far as they were read. `null` unless it
    * is the Loaded Preset and was read without Unsaved Changes.
    */
   storedSettings(index: number): PresetSettings | null {
-    return this.baseline?.index === index ? this.baseline.settings() : null;
+    return this.stored.settings(index);
   }
 
-  /** Whether some of the stored settings are still to be read. */
+  /**
+   * Whether a read that is on its way or still to be made can add to the Stored
+   * Settings. Once `false`, what is missing of them has been given up.
+   */
   get readingStored(): boolean {
-    return this.awaitingBaseline || !!this.baseline?.pending;
+    return this.stored.reading;
+  }
+
+  /** Resolves once `readingStored` is over, or the Preset is replaced. */
+  storedSettled(): Promise<void> {
+    return this.stored.settled();
+  }
+
+  /** The parts of the Stored Settings that have not been read. */
+  get missingStored(): StoredPart[] {
+    return this.stored.missing;
+  }
+
+  /** Changes with every load of a Preset and every lost connection. */
+  get loads(): number {
+    return this.loadCount;
+  }
+
+  private get readingState(): boolean {
+    const isState = (kind: ReadKind) => (STATE_READS as readonly ReadKind[]).includes(kind);
+    return [...this.wanted, ...(this.outstanding ? [this.outstanding.kind] : [])].some(isState);
+  }
+
+  private coming(part: StoredPart): boolean {
+    if (part === 'cab') {
+      // A slot load is followed by a read of the cab settings.
+      if (this.awaitedLoads.has('selectCabSlot') || this.wanted.has('cabSettings')) return true;
+      return this.outstanding?.kind === 'cabSettings';
+    }
+    if (this.outstanding?.block === part) return true;
+    // Parameters are read only once a dump has caught up with what may switch blocks.
+    return this.wantedFx.has(part) && (this.confirmed === this.changes || this.readingState);
   }
 
   /** The name slot `index` has, counting a Rename the list does not show yet. */
@@ -466,39 +496,32 @@ export class Session {
     return listed || `Preset ${index + 1}`;
   }
 
-  /** Those that edits and reads are told to. */
-  private get baselines(): Baseline[] {
-    return [this.baseline, this.savedBaseline].filter((baseline) => baseline !== null);
+  /**
+   * Another Preset is on its way or has come, or the same one again: drops what was
+   * held of the one before.
+   */
+  private presetReplaced(): void {
+    this.loadCount++;
+    this.fxFailures.clear();
+    if (this.outstanding) this.outstanding.stale = true;
+    this.stored.reset();
   }
 
-  /** Another Preset is on its way, or the same one again. */
-  private forgetBaseline(): void {
-    this.baseline = this.savedBaseline = null;
-    this.awaitingBaseline = true;
-  }
-
-  /** Takes the baseline from a dump that is up to date. */
-  private takeBaseline(): void {
+  /** Tells the Stored Settings of a dump that is up to date, and reads what they ask. */
+  private takeDump(): void {
     const preset = this.pedal.loadedPreset;
     if (!preset) return;
-    if (this.baseline && this.baseline.index !== preset.index) this.forgetBaseline();
-    if (!this.awaitingBaseline) return;
-    this.awaitingBaseline = false;
-    if (preset.unsavedChanges || this.unreported) return;
-    const { captureSlots, cabSlots } = this.pedal;
-    // Values already held may be from before the load: only fresh reads count.
-    const fxBlocks = { ...preset.fxBlocks };
-    for (const block of FX_BLOCKS) {
-      fxBlocks[block] = { ...fxBlocks[block], values: null };
-      this.wantedFx.add(block);
+    const { index } = this.stored;
+    if (index !== null && index !== preset.index) this.presetReplaced();
+    const { cabSettings, captureSlots, cabSlots } = this.pedal;
+    const parts = this.stored.dumped(
+      { preset, cabSettings, captureSlots, cabSlots },
+      { unsaved: preset.unsavedChanges || this.unreported },
+    );
+    for (const part of parts) {
+      if (part === 'cab') this.wanted.add('cabSettings');
+      else this.wantedFx.add(part);
     }
-    this.wanted.add('cabSettings');
-    this.baseline = new Baseline({
-      preset: { ...preset, fxBlocks },
-      cabSettings: null,
-      captureSlots,
-      cabSlots,
-    });
   }
 
   /** How many slot loads the pedal has refused or not answered. */
@@ -572,10 +595,10 @@ export class Session {
     return this.rearrange(async () => {
       if (this.savableIndex === null) return false;
       if (this.savableIndex === index) {
-        const generation = this.generation;
+        const load = this.loads;
         await this.beforeOverwrite(index);
         // Not what was asked for, if the pedal moved on meanwhile.
-        if (generation !== this.generation || this.savableIndex !== index) return false;
+        if (load !== this.loads || this.savableIndex !== index) return false;
       }
       this.newNames.delete(index);
       return this.confirm({ type: 'deletePreset', index }, 'DeletePresetResponse');
@@ -642,6 +665,7 @@ export class Session {
     const index = this.savableIndex;
     if (index === null) return false;
     const generation = this.generation;
+    const load = this.loads;
     let saved = false;
     try {
       await this.beforeOverwrite(index);
@@ -649,24 +673,15 @@ export class Session {
       const flushing = this.tempo.flush();
       if (flushing) await flushing;
       // The pedal may have changed the Preset meanwhile: its sound must not land here.
-      if (generation === this.generation && this.savableIndex === index) {
+      if (load === this.loads && this.savableIndex === index) {
         const name = this.presetName(index);
         const confirmed = this.confirm({ type: 'savePreset', index, name }, 'SavePresetResponse');
         // What is live as the write goes out is what the slot will hold.
         const { loadedPreset, cabSettings, captureSlots, cabSlots } = this.store.getState();
-        const next = new Baseline({
-          preset: loadedPreset!,
-          cabSettings,
-          captureSlots,
-          cabSlots,
-        });
-        this.savedBaseline = next;
+        const live = { preset: loadedPreset!, cabSettings, captureSlots, cabSlots };
+        const confirmSaved = this.stored.saving(live);
         saved = await confirmed;
-        // Not if a Preset was loaded meanwhile.
-        if (saved && this.savedBaseline === next) {
-          this.baseline = next;
-          this.awaitingBaseline = false;
-        }
+        if (saved) confirmSaved();
       }
     } catch (error) {
       this.log.event('saveFailed', String(error));
@@ -737,6 +752,10 @@ export class Session {
     for (const block of FX_BLOCKS) {
       if (newlyLacks(before, this.pedal, block)) this.wantedFx.add(block);
     }
+    // Not every change of Preset need come with a notice.
+    if (before.loadedPreset && before.loadedPreset.index !== this.pedal.loadedPreset?.index) {
+      this.fxFailures.clear();
+    }
     // A slot chosen on the pedal is not to be undone.
     if (before.loadedPreset?.cabIr.slot !== this.pedal.loadedPreset?.cabIr.slot) {
       this.dropSelection('selectCabSlot');
@@ -772,7 +791,7 @@ export class Session {
         this.queue.dropEdits();
         this.tempo.abandon();
         this.forgetEdits();
-        this.forgetBaseline();
+        this.presetReplaced();
         this.dropSelections();
         this.changes++;
         this.readSoon('state', TIMING.pedalChange);
@@ -924,7 +943,7 @@ export class Session {
       if (read.editCount === this.editCount) this.dropPredictions(({ fx }) => !fx);
       if (read.asked === this.changes) {
         this.confirmed = read.asked;
-        this.takeBaseline();
+        this.takeDump();
       } else this.wanted.add('state');
     }
     // A list that comes after the answer to a Rename shows its name.
@@ -937,8 +956,7 @@ export class Session {
     }
     if (to === 'fxParams') {
       this.fxFailures.delete(read.block!);
-      const preset = this.pedal.loadedPreset;
-      if (preset) this.baselines.forEach((baseline) => baseline.readFx(read.block!, preset));
+      this.stored.readFx(read.block!, this.pedal.loadedPreset);
       // Those made since the read was asked for are not in it.
       this.dropPredictions(({ fx, edit }) => fx === read.block && edit <= read.editCount);
     }
@@ -949,9 +967,7 @@ export class Session {
       this.wanted.add('cabSettings');
     } else if (to === 'cabSettings') {
       const { cabSettings, loadedPreset } = this.pedal;
-      if (cabSettings && loadedPreset) {
-        this.baselines.forEach((baseline) => baseline.readCab(cabSettings, loadedPreset));
-      }
+      if (cabSettings && loadedPreset) this.stored.readCab(cabSettings, loadedPreset);
     }
   }
 
@@ -977,6 +993,8 @@ export class Session {
 
   /** Sends the next wanted read, if none is under way. */
   private pump(): void {
+    // Whatever led here may have ended the last read of a part.
+    this.stored.changed();
     if (this.outstanding || this.quiet !== undefined) return;
     if (this.store.getState().connection !== 'connected') return;
 
@@ -993,6 +1011,8 @@ export class Session {
         if (preset.fxBlocks[block].enabled && fxModelById(preset.fxBlocks[block].model)) {
           return this.read('fxParams', { block });
         }
+        // Switched off before its read.
+        this.stored.giveUp(block);
       }
     }
     if (preset && this.take('cabSettings') && preset.cabIr.slot !== null) {
@@ -1071,9 +1091,10 @@ export class Session {
     this.log.event('readTimedOut', { read: read.kind, block: read.block });
     if (read.kind === 'fxParams') {
       this.pedal = next(this.pedal, { readTimedOut: true });
-      const failures = (this.fxFailures.get(read.block!) ?? 0) + 1;
+      const failures = (this.fxFailures.get(read.block!) ?? 0) + (read.stale ? 0 : 1);
       this.fxFailures.set(read.block!, failures);
       if (failures < ATTEMPTS) this.wantedFx.add(read.block!);
+      else this.stored.giveUp(read.block!);
       this.holdReads(TIMING.fxHold);
     } else if (read.attempt < ATTEMPTS) {
       this.read(read.kind, { attempt: read.attempt + 1, cab: read.cab });
@@ -1081,6 +1102,8 @@ export class Session {
       // Without these there is nothing to edit.
       this.lose('unresponsive');
     } else {
+      // Not on account of a read that was for the Preset before.
+      if (read.kind === 'cabSettings' && read.cab === cabKey(this.pedal)) this.stored.giveUp('cab');
       this.pump();
     }
   }
@@ -1105,7 +1128,6 @@ export class Session {
     this.quiet = undefined;
     this.wanted.clear();
     this.wantedFx.clear();
-    this.fxFailures.clear();
     this.pedal = initialState();
     this.changes = this.confirmed = 0;
     this.editCount = this.reportedEditCount = 0;
@@ -1118,7 +1140,7 @@ export class Session {
     this.awaited.forEach((done) => done(false));
     this.newNames.clear();
     this.listWaiters.forEach((done) => done());
-    this.forgetBaseline();
+    this.presetReplaced();
     this.store.set({ ...disconnectedState(), metronome: this.tempo.metronome, error });
     this.transport.disconnect();
   }

@@ -393,6 +393,12 @@ button.paramKey[aria-checked='true'] {
   font-variant-numeric: tabular-nums;
 }
 
+/* What an incomplete one lacks has its own line too. */
+.snapshotLacks {
+  flex-basis: 100%;
+  color: var(--legend-dim);
+}
+
 .snapshotKeys {
   display: flex;
   gap: var(--space-2);

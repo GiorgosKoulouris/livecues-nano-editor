@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseFrame } from '../../codec/frame';
+import { MessageType as T } from '../../codec/messageTypes';
 import { DEMO_DATA } from '../../demo/data';
+import { DemoDevice } from '../../demo/device';
 import { parsePresetFile } from '../../session';
 import { open } from './testing.fixtures';
 
@@ -111,4 +114,103 @@ describe('Snapshots', () => {
     const guard = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(guard).toHaveTextContent('No Snapshot can be taken');
   });
+});
+
+describe('Snapshots of Stored Settings that are not all read', () => {
+  /** The Preset is loaded again, and its cab settings are not answered. */
+  async function reloadedWithoutCab() {
+    const editor = await connected();
+    const write = (frame: Uint8Array) => DemoDevice.prototype.write.call(editor.pedal, frame);
+    editor.write.mockImplementation(async (frame) => {
+      if (parseFrame(frame).type !== T.CabSettingsRequest) await write(frame);
+    });
+    editor.session.perform({ type: 'selectPreset', index: 0 });
+    await waitFor(() => expect(editor.session.storedSettings(0)).not.toBeNull(), LONG);
+    // Given up after three tries of 4 s.
+    const givenUp = () =>
+      waitFor(() => expect(editor.session.readingStored).toBe(false), { timeout: 20_000 });
+    return { ...editor, givenUp };
+  }
+
+  it('waits at Save, then names what is missing and saves if asked to', async () => {
+    const { session, user, save, edit, saved, openList, givenUp } = await reloadedWithoutCab();
+    await edit(200);
+    experimentalOn();
+
+    await save();
+    expect(await screen.findByRole('dialog', { name: 'Save' })).toHaveTextContent('Still reading');
+    await givenUp();
+    const dialog = await screen.findByRole('dialog', { name: 'Save with an incomplete Snapshot?' });
+    expect(dialog).toHaveTextContent('will lack the settings of Cab/IR');
+    expect(session.log.export()).not.toContain('SavePresetRequest');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await saved();
+
+    const list = await openList();
+    const entry = await within(list).findByRole('listitem');
+    expect(entry).toHaveTextContent('Lacks the settings of Cab/IR');
+    await user.click(within(entry).getByRole('button', { name: 'Restore EXP' }));
+    const told = await screen.findByRole(
+      'dialog',
+      { name: 'Restored “Glass Clean”' },
+      { timeout: 10_000 },
+    );
+    expect(told).toHaveTextContent('lacks the settings of Cab/IR, so they were not restored');
+  }, 60_000);
+
+  it('saves with no question once a read waited for arrives', async () => {
+    const { session, write, pedal, save, edit, saved } = await connected();
+    const original = (frame: Uint8Array) => DemoDevice.prototype.write.call(pedal, frame);
+    let dropped = false;
+    write.mockImplementation(async (frame) => {
+      if (parseFrame(frame).type === T.CabSettingsRequest && !dropped) dropped = true;
+      else await original(frame);
+    });
+    session.perform({ type: 'selectPreset', index: 0 });
+    await waitFor(() => expect(session.storedSettings(0)).not.toBeNull(), LONG);
+    await edit(200);
+
+    await save();
+    await screen.findByRole('dialog', { name: 'Save' });
+    await waitFor(() => expect(session.log.export()).toContain('SavePresetRequest'), {
+      timeout: 10_000,
+    });
+    await saved();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }, 20_000);
+
+  it('drops the guard’s waiting Save when the pedal loads the Preset again', async () => {
+    const { session, pedal, user, edit } = await reloadedWithoutCab();
+    await edit(200);
+    await user.click(screen.getByRole('button', { name: /^02 Edge of Breakup/ }));
+    const guard = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    await user.click(within(guard).getByRole('button', { name: 'Save' }));
+
+    pedal.pressFootswitch('a1');
+
+    await waitFor(() => expect(guard).not.toBeInTheDocument(), LONG);
+    expect(session.log.export()).not.toContain('SavePresetRequest');
+  }, 30_000);
+
+  it('names what is missing in the guard and before a Delete', async () => {
+    experimentalOn();
+    const { session, user, edit, givenUp } = await reloadedWithoutCab();
+    await edit(200);
+
+    await user.click(screen.getByRole('button', { name: /^02 Edge of Breakup/ }));
+    const guard = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
+    expect(guard).toHaveTextContent('Still reading');
+    await user.click(within(guard).getByRole('button', { name: 'Save' }));
+    expect(within(guard).getByRole('button', { name: 'Save' })).toBeDisabled();
+    await givenUp();
+    await waitFor(() => expect(guard).toHaveTextContent('will lack the settings of Cab/IR'));
+    expect(within(guard).getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(session.log.export()).not.toContain('SavePresetRequest');
+    await user.click(within(guard).getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Actions for slot 01' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Delete/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Delete Preset 1/ });
+    expect(dialog).toHaveTextContent('will lack the settings of Cab/IR');
+  }, 60_000);
 });

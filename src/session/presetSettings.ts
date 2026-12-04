@@ -5,39 +5,13 @@
  * Sequence after DrD85/nano-cortex-editor `readPresetForFile` and `importPresetData`
  * (MIT, Dominik Schmidt).
  */
-import {
-  AMP_KNOBS,
-  FX_BLOCKS,
-  fxModelById,
-  type AmpKnob,
-  type CabName,
-  type CabSettings,
-  type FxBlock,
-  type SlotChoice,
-} from '../codec/index.ts';
+import { AMP_KNOBS, FX_BLOCKS, fxModelById, type FxBlock } from '../codec/index.ts';
+import { hasParams, lacksCabSettings, lacksValues } from './baseline.ts';
 import type { Session } from './session.ts';
+import { settingsOf, type PresetSettings } from './settingsOf.ts';
 import type { EditorState, LivePreset } from './store.ts';
 
-export type PresetSettings = {
-  /** `reduction` in percent. */
-  gate: { enabled: boolean; reduction: number | null };
-  /** `slot` is 1–25; `name` is what it held. */
-  capture: { slot: SlotChoice; name: string | null; volumeDb: number };
-  /** Raw, 0–255. */
-  amp: Record<AmpKnob, number>;
-  /** `slot` is 1–5. The values are `null` while the Cab/IR is bypassed. */
-  cabIr: {
-    slot: SlotChoice;
-    name: string | null;
-    fullName: string | null;
-    level: number | null;
-    highPass: number | null;
-    lowPass: number | null;
-    factory?: { mic: string; position: number };
-  };
-  /** `values` as in `FxBlockState`; left out where they were not read. */
-  fxBlocks: Partial<Record<FxBlock, { model: number; enabled: boolean; values?: number[] }>>;
-};
+export type { PresetSettings } from './settingsOf.ts';
 
 const TIMING = { poll: 50, read: 15_000, fxRead: 5000, reply: 8000 } as const;
 
@@ -79,9 +53,6 @@ function follow(session: Session, index: number) {
   return { stop, preset, until, perform };
 }
 
-/** Whether an FX Block's values can be read, once it is on. */
-const hasParams = (model: number) => !!fxModelById(model)?.params.length;
-
 /** The FX Blocks that would have to be switched on to be read. */
 export const offBlocksToRead = (preset: LivePreset): FxBlock[] =>
   FX_BLOCKS.filter((b) => !preset.fxBlocks[b].enabled && hasParams(preset.fxBlocks[b].model));
@@ -89,61 +60,8 @@ export const offBlocksToRead = (preset: LivePreset): FxBlock[] =>
 /** All the editor shows of the Loaded Preset has arrived. */
 function isRead({ loadedPreset, cabSettings, captureSlots, cabSlots }: EditorState): boolean {
   if (!loadedPreset || !captureSlots || !cabSlots) return false;
-  if (loadedPreset.cabIr.slot !== null && !cabSettings) return false;
-  return FX_BLOCKS.every((block) => {
-    const { enabled, model, values } = loadedPreset.fxBlocks[block];
-    return !enabled || values !== null || !hasParams(model);
-  });
-}
-
-const rounded = (value: number | null, decimals: number) =>
-  value === null ? null : Number(value.toFixed(decimals));
-
-/** What the settings are put together from. */
-export type SettingsSource = {
-  preset: LivePreset;
-  cabSettings: CabSettings | null;
-  captureSlots: readonly string[] | null;
-  cabSlots: readonly CabName[] | null;
-};
-
-export function settingsOf(
-  { preset, cabSettings, captureSlots, cabSlots }: SettingsSource,
-  values: ReadonlyMap<FxBlock, readonly number[]>,
-): PresetSettings {
-  const { gate, capture, amp, cabIr, fxBlocks } = preset;
-  const cab = cabIr.slot === null ? null : cabSettings;
-  const slotCab = typeof cabIr.slot === 'number' ? cabSlots?.[cabIr.slot - 1] : undefined;
-  const slotCapture =
-    typeof capture.slot === 'number' ? captureSlots?.[capture.slot - 1] : undefined;
-  return {
-    gate: { ...gate },
-    capture: {
-      slot: capture.slot,
-      name: slotCapture ?? capture.name,
-      // Read back through the pedal's curve, a value comes a hair off.
-      volumeDb: rounded(capture.volumeDb, 3)!,
-    },
-    amp: { ...amp },
-    cabIr: {
-      slot: cabIr.slot,
-      name: slotCab?.shortName ?? cabIr.name,
-      fullName: slotCab?.fullName ?? null,
-      level: rounded(cab?.level ?? null, 1),
-      highPass: cab?.highPass ?? null,
-      lowPass: cab?.lowPass ?? null,
-      ...(cab?.factory && {
-        factory: { mic: cab.factory.mic, position: cab.factory.position },
-      }),
-    },
-    fxBlocks: Object.fromEntries(
-      FX_BLOCKS.map((block) => {
-        const { model, enabled } = fxBlocks[block];
-        const read = values.get(block);
-        return [block, { model, enabled, ...(read && { values: [...read] }) }];
-      }),
-    ),
-  };
+  if (lacksCabSettings(loadedPreset, cabSettings)) return false;
+  return !FX_BLOCKS.some((block) => lacksValues(loadedPreset, block));
 }
 
 /**
@@ -240,8 +158,8 @@ export async function applySettings(
   const { stop, preset, until, perform } = follow(session, index);
   try {
     if (!(await until(isRead, TIMING.read))) return { done: false, warnings };
-    // An edit made before the stored settings are in would keep them from the Snapshot.
-    await until(() => !session.readingStored, TIMING.reply);
+    // An edit made before the Stored Settings are in would keep them from the Snapshot.
+    await Promise.race([session.storedSettled(), delay(TIMING.reply)]);
     const { captureSlots, cabSlots } = session.store.getState();
     const { capture, cabIr, amp, gate } = settings;
 
