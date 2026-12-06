@@ -1,6 +1,6 @@
 {
   "name": "livecues-nano-editor",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "An unofficial editor for the Neural DSP Nano Cortex",
   "license": "MIT",

@@ -8,12 +8,13 @@ An unofficial editor for the Neural DSP Nano Cortex. It runs in your browser and
 
 **[Open the editor](https://giorgoskoulouris.github.io/livecues-nano-editor/)**. No pedal? Choose **Try the Demo** there.
 
-![The editor on the Demo Device: the Preset list, the Signal Chain and the Amp knobs](docs/images/editor.png)
+![The editor on the Demo Device: the Preset list, the Signal Chain and the Amp faceplate](docs/images/editor.png)
 
 ## What you can do
 
 - See all 64 Presets and the whole Signal Chain at once.
-- Edit the Gate, Capture, Amp, Cab/IR and FX Blocks as you play.
+- Edit the Gate, Capture, Amp, Cab/IR and FX Blocks as you play, with each stage laid out as a faceplate of knobs.
+- Pick an FX Model from a grid arranged by Role, and audition Capture and Cab Slots in a dialog before you keep one.
 - Save and rename Presets, and export them to Preset Files.
 - Get a Snapshot of the stored Preset before a Save, kept in your browser.
 - Use the Tuner, Tempo and, on firmware 2.3 and later, the Metronome.

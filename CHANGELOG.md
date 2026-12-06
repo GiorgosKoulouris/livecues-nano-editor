@@ -4,6 +4,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
 ### Changed
 
 - The Gate, Capture, Amp and Cab/IR panels each have their own layout. Gate Reduction and Capture Volume use the large knob. The Amp is Gain (large), a Tone cluster (Bass, Mid, Treble) and Level (large). The Cab/IR is a Placement cluster (Mic, Position), a Filter cluster (High Pass, Low Pass) and Level (large) last, so Tab now visits Level after Low Pass.
