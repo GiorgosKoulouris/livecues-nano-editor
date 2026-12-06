@@ -74,7 +74,7 @@ export function PresetList(props: PresetListProps) {
             <li
               key={index}
               className={classNames(
-                styles.row,
+                styles.presetRow,
                 drag?.over === index && drag.from !== index && styles.dropTarget,
               )}
               {...dragProps(index)}

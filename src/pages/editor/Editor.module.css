@@ -331,6 +331,69 @@
   gap: var(--space-4);
 }
 
+/* What sits in the stage and whether it is on. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* Every Parameter, centred, with rows top-aligned so legends share a line. */
+.params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+/* A Parameter Group, a fixed stage's cluster, or the whole Model: a name over rows of cells. */
+.cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+}
+
+.clusterName {
+  align-self: stretch;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-legend);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* An unnamed cluster keeps the rule and its line height. */
+.clusterName:empty::before {
+  content: '\00a0';
+}
+
+/* One balanced row of cells; legends share its top line. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+/* One fixed width, legend on top, then the control. */
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 9rem;
+}
+
+.cell > button[aria-haspopup='listbox'] {
+  min-width: 0;
+  width: 100%;
+}
+
 .footer {
   display: flex;
   gap: var(--space-4);
@@ -407,12 +470,13 @@ button.paramKey[aria-checked='true'] {
 }
 
 /* A Preset's row, with its menu key where Experimental Actions are on. */
-.row {
+.presetRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
 }
 
-.row .preset {
+.presetRow .preset {
   flex: 1;
   min-width: 0;
 }

@@ -58,7 +58,42 @@ export type FxModel = {
   params: readonly FxParam[];
   /** Wire indices in the order to show them. */
   displayOrder: readonly number[];
+  /** Labelled clusters for the stage panel; each Parameter is in exactly one. */
+  groups?: readonly FxParamGroup[];
 };
+
+/** A Parameter Group: a name and the wire indices of its Parameters, in order. */
+export type FxParamGroup = { name: string; params: readonly number[] };
+
+const OUTPUT_NAMES = new Set(['Mix', 'Level', 'Volume', 'Output', 'Blend', 'Boost']);
+
+/**
+ * The clusters of a Model in layout order. A grouped Model lists its groups in order with
+ * Output last; an ungrouped one is a single unnamed cluster of `displayOrder` with the
+ * output-type Parameters (Mix, Level, Volume, Output, Blend, Boost) moved to the end.
+ */
+export function layoutGroups(model: FxModel): FxParamGroup[] {
+  if (model.groups) {
+    return [
+      ...model.groups.filter((g) => g.name !== 'Output'),
+      ...model.groups.filter((g) => g.name === 'Output'),
+    ];
+  }
+  const isOutput = (i: number) => OUTPUT_NAMES.has(model.params[i]!.name);
+  return [
+    {
+      name: '',
+      params: [
+        ...model.displayOrder.filter((i) => !isOutput(i)),
+        ...model.displayOrder.filter(isOutput),
+      ],
+    },
+  ];
+}
+
+/** The wire indices of a Model in layout order. */
+export const layoutOrder = (model: FxModel): number[] =>
+  layoutGroups(model).flatMap((g) => g.params);
 
 /** Whether a choice is an on/off switch: option 0 is off, 1 is on. */
 export const isSwitchParam = (param: FxParam) =>

@@ -21,6 +21,13 @@
   --legend: #dcdbcd;
   --legend-dim: #8d8c80;
 
+  /* Knob cap (ADR 0005): a lit upper edge falling to shadow, and a gradient top. */
+  --cap-edge-lit: #5b5d52;
+  --cap-edge-mid: #2e302a;
+  --cap-edge-dark: #1a1b18;
+  --cap-top-lit: #34362f;
+  --cap-top-dark: #232520;
+
   /* Accent */
   --signal: #ff6a1a;
   --signal-ink: #1c0b00;

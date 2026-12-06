@@ -1,4 +1,4 @@
-// The flat knob of spec §5 and ADR 0001: the only control for continuous parameters.
+// The machined knob (ADR 0001, superseded for the knob by ADR 0005): the only control for continuous parameters.
 import {
   useEffect,
   useId,
@@ -31,6 +31,8 @@ type KnobProps = KnobScale & {
   format?: Formatter;
   /** Draws the value arc from zero in display units, wherever that sits on the travel. */
   bipolar?: boolean;
+  /** Large is for the main Parameter of a fixed stage. Defaults to small. */
+  size?: 'large' | 'small';
   disabled?: boolean;
   /**
    * What Ctrl+click or Cmd+click sets the knob to, asked at the click; `null` while
@@ -50,6 +52,7 @@ const FINE_FACTOR = 10;
 const WHEEL_STEP = 50;
 
 const SIZE = 64;
+const RIDGES = Array.from({ length: 36 }, (_, i) => i * 10);
 const CENTRE = SIZE / 2;
 const SWEEP = 270;
 
@@ -90,6 +93,7 @@ export function Knob({
   mapping,
   format,
   bipolar,
+  size = 'small',
   disabled,
   resetValue,
   onChange,
@@ -97,6 +101,8 @@ export function Knob({
 }: KnobProps) {
   const scale: KnobScale = { min, max, step, skew, mapping };
   const labelId = useId();
+  // Ids for the cap's gradients and shadow, which are per knob and may not hold a colon.
+  const art = useId().replace(/:/g, '');
   const dial = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; position: number; value: number; changed: boolean }>(null);
   const [dragging, setDragging] = useState(false);
@@ -218,7 +224,7 @@ export function Knob({
   const angle = angleAt(position);
 
   return (
-    <div className={styles.knob} aria-disabled={disabled || undefined}>
+    <div className={styles.knob} data-size={size} aria-disabled={disabled || undefined}>
       <span id={labelId} className="legend">
         {label}
       </span>
@@ -246,7 +252,21 @@ export function Knob({
           if (event.ctrlKey) event.preventDefault();
         }}
       >
-        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`${art}-edge`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className={styles.edgeLit} />
+              <stop offset="0.5" className={styles.edgeMid} />
+              <stop offset="1" className={styles.edgeDark} />
+            </linearGradient>
+            <linearGradient id={`${art}-top`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className={styles.topLit} />
+              <stop offset="1" className={styles.topDark} />
+            </linearGradient>
+            <filter id={`${art}-blur`} x="-30%" y="-30%" width="160%" height="170%">
+              <feGaussianBlur stdDeviation="2" />
+            </filter>
+          </defs>
           <path className={styles.track} d={TRACK} />
           {position !== origin && (
             <path
@@ -259,10 +279,21 @@ export function Knob({
               )}
             />
           )}
-          <path
-            className={styles.pointer}
-            d={`M ${point(6, angle)} L ${point(INNER - 2, angle)}`}
+          {/* The cap: a soft shadow, a lit edge with a knurled ring, a gradient top. */}
+          <circle
+            className={styles.shadow}
+            cx={CENTRE}
+            cy={CENTRE + 3}
+            r="21"
+            filter={`url(#${art}-blur)`}
           />
+          <circle cx={CENTRE} cy={CENTRE} r="20" fill={`url(#${art}-edge)`} />
+          <path
+            className={styles.ridges}
+            d={RIDGES.map((a) => `M ${point(17.5, a)} L ${point(20, a)}`).join(' ')}
+          />
+          <circle className={styles.top} cx={CENTRE} cy={CENTRE} r="17" fill={`url(#${art}-top)`} />
+          <path className={styles.pointer} d={`M ${point(4, angle)} L ${point(14, angle)}`} />
         </svg>
       </div>
       {editing ? (

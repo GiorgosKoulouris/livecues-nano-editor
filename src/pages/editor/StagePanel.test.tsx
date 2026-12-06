@@ -42,6 +42,17 @@ async function reported(session: Session) {
 }
 
 describe('Amp', () => {
+  it('tabs Gain, Bass, Mid, Treble, Level, and names only the Tone group', async () => {
+    const { user } = await open('Amp');
+    screen.getByRole('group', { name: 'Tone' });
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    knob('Gain').focus();
+    for (const name of ['Bass', 'Mid', 'Treble', 'Level']) {
+      await user.tab();
+      expect(knob(name)).toHaveFocus();
+    }
+  });
+
   it('has the five knobs, reading 0 to 10', async () => {
     await open('Amp');
     expect(screen.getAllByRole('slider')).toHaveLength(5);
@@ -258,6 +269,19 @@ describe('Capture', () => {
 });
 
 describe('Cab/IR', () => {
+  it('tabs Mic, Position, High Pass, Low Pass, Level', async () => {
+    const { user } = await open('Cab/IR');
+    screen.getByRole('group', { name: 'Placement' });
+    screen.getByRole('group', { name: 'Filter' });
+    screen.getByRole('combobox', { name: 'Mic' }).focus();
+    await user.tab();
+    expect(screen.getByRole('combobox', { name: 'Position' })).toHaveFocus();
+    for (const name of ['High Pass', 'Low Pass', 'Level']) {
+      await user.tab();
+      expect(screen.getByRole('slider', { name: new RegExp(`^${name}`) })).toHaveFocus();
+    }
+  });
+
   const choice = (name: string) => screen.getByRole('combobox', { name });
   const key = () => screen.getByRole('button', { name: /^Cab Slot/ });
   const modal = () => screen.getByRole('dialog', { name: 'Cab Slot' });

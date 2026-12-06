@@ -190,12 +190,51 @@ test('shows an FX Block panel, with its Models arranged by Role', async ({ page 
 
   await page.getByRole('switch', { name: 'Post FX 2' }).click();
   await expect(page.getByRole('combobox', { name: 'Sync Note' })).toBeDisabled();
+  // Legends of one row share a top line, whatever control is under them.
+  const rows = await page.evaluate(() => {
+    const byRow = new Map<number, Set<number>>();
+    for (const cell of document.querySelectorAll('[data-cell]')) {
+      const legend = cell.querySelector('.legend')!;
+      const row = Math.round(cell.getBoundingClientRect().top);
+      byRow.set(row, (byRow.get(row) ?? new Set()).add(legend.getBoundingClientRect().top));
+    }
+    return [...byRow.values()].map((tops) => tops.size);
+  });
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((distinct) => distinct === 1)).toBe(true);
   await matches(page, 'fx.png');
 
   await page.getByRole('button', { name: /^Model / }).click();
   await expect(page.getByRole('group', { name: 'Delay' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Filter Models' })).toBeFocused();
   await matches(page, 'fx-models.png');
+});
+
+test('lays a grouped FX Model out in clusters that never scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openDemo(page);
+  await page
+    .getByRole('list', { name: 'Signal Chain' })
+    .getByRole('button', { name: /Post FX 2/ })
+    .click();
+  await page.getByRole('switch', { name: 'Post FX 2' }).click();
+  await page.getByRole('button', { name: /^Model / }).click();
+  await page.getByRole('option', { name: 'Dual Delay' }).click();
+  await expect(page.getByRole('slider', { name: 'Mix' })).toBeVisible();
+  const groups = page.getByRole('region', { name: 'Post FX 2' }).getByRole('group');
+  await expect(groups).toHaveCount(7);
+  await expect(groups.last()).toHaveAccessibleName('Output');
+  const overflow = () =>
+    page.evaluate(() => {
+      const area = document.querySelector('[class*="params"]')!;
+      return area.scrollWidth - area.clientWidth;
+    });
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await matches(page, 'fx-grouped.png');
+
+  // Narrower, the clusters stack and rows rebalance, still without scrolling.
+  await page.setViewportSize({ width: 700, height: 800 });
+  await expect.poll(overflow).toBeLessThanOrEqual(0);
 });
 
 test('follows a Preset change on the pedal and says what it discarded', async ({ page }) => {

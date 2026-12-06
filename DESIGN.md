@@ -121,12 +121,12 @@ components:
 
 A matte, dark piece of hardware with its labels printed on it. NanoEditor shares this system with the other LiveCues apps. Surfaces are flat, corners are square, legends are small tracked capitals, and values read out in a monospaced face. Colour is spent on state: what is on, what is selected, what is dangerous.
 
-The look is flat, plain and hardware-like, with no gloss and no decoration. Controls are tactile and unadorned: a key visibly inverts, sinks or lights, without bevels or shadows. NanoEditor adds two things to the suite: a flat knob ([ADR 0001](docs/adr/0001-knobs-despite-the-suite-design-system.md)) and muted Category tints ([ADR 0002](docs/adr/0002-no-pedal-photos-own-category-tints.md)).
+The look is flat, plain and hardware-like, with no gloss and no decoration. Controls are tactile and unadorned: a key visibly inverts, sinks or lights, without bevels or shadows. NanoEditor adds two things to the suite: a machined knob ([ADR 0001](docs/adr/0001-knobs-despite-the-suite-design-system.md), made machined by [ADR 0005](docs/adr/0005-machined-knob-supersedes-flat.md)) and muted Category tints ([ADR 0002](docs/adr/0002-no-pedal-photos-own-category-tints.md)).
 
 **Key Characteristics:**
 
 - Dark only.
-- Flat, square and borderless by default, with an 8px top-right chamfer on keys.
+- Flat, square and borderless by default, with an 8px top-right chamfer on keys. The knob alone has depth.
 - One Signal Orange accent, used sparingly.
 - State shown by a drawn shape plus an uppercase word.
 - IBM Plex Sans for labels, IBM Plex Mono for values.
@@ -197,7 +197,7 @@ Eight Category tints (`tint-*`): Overdrive, Utility, Wah/Filter, Compressor, Pit
 
 ## Layout
 
-The editor fills the viewport: a top bar, a sidebar of `clamp(18rem, 22vw, 26rem)` beside a scrolling main area, and a thin footer. The sidebar holds the Preset list (each name on one line, cut off with an ellipsis and in full on hover), the Footswitch Slots and the Preset keys. The main area holds the Signal Chain, nine equal columns of at least 6rem, above the panel for the selected stage. Panel controls wrap in a flexible row with 1rem gaps, each knob 5.5rem wide under its legend. The Tuner and Tempo take over the panel area.
+The editor fills the viewport: a top bar, a sidebar of `clamp(18rem, 22vw, 26rem)` beside a scrolling main area, and a thin footer. The sidebar holds the Preset list (each name on one line, cut off with an ellipsis and in full on hover), the Footswitch Slots and the Preset keys. The main area holds the Signal Chain, nine equal columns of at least 6rem, above the panel for the selected stage. The stage panel has a header strip (on/off, Model or Slot, Bypass) over a centred parameter area of 9rem cells, legend on top, rows top-aligned. The fixed stages are laid out by hand in clusters, a ruled and optionally named group of cells, as the FX Models' Parameter Groups are: the Gate and Capture are one large knob; the Amp is Gain (large), Tone (Bass, Mid, Treble) and Level (large); the Cab/IR is Placement (Mic, Position), Filter (High Pass, Low Pass) and Level (large) last. Clusters wrap and stack as the window narrows, and a small knob is 5.5rem wide (a large one 7.5rem). The Tuner and Tempo take over the panel area.
 
 The landing page is one centred column of 40rem, in three zones (pitch, start, small print) parted by 1px Line dividers, with the Prerequisites list beside the keys in the start zone and a small note under Try the Demo. Its footer follows the zones, outside `main`. Help is one column of 44rem.
 
@@ -205,13 +205,13 @@ Spacing uses five steps: 0.25, 0.5, 0.75, 1 and 1.5rem. Regions are separated by
 
 ## Elevation & Depth
 
-Flat. There are no shadows and no gradients. Depth comes from surface tone: Display sits below Chassis, Bar frames it, Key stands on it. Floating surfaces are marked by a 1px Edge border; a dialog also dims the page with Display at 75%.
+Flat, but for the knob cap (ADR 0005). There are no other shadows or gradients. Depth comes from surface tone: Display sits below Chassis, Bar frames it, Key stands on it. Floating surfaces are marked by a 1px Edge border; a dialog also dims the page with Display at 75%.
 
-The one glow is a lit LED's 6px halo.
+The one glow is a lit LED's 6px halo. The knob cap's soft shadow is a cast shadow, not a glow.
 
 ### Named Rules
 
-**The Only Glow Rule.** If something other than a lit LED casts light or shadow, it is wrong.
+**The Only Glow Rule.** If something other than a lit LED or a knob cap casts light or shadow, it is wrong.
 
 ## Shapes
 
@@ -234,7 +234,7 @@ Tactile and unadorned: 2.25rem minimum height, 1rem side padding, chamfered, upp
 
 ### Knobs
 
-The only control for continuous values. A 270 degree track in Display with a 1px Edge, a 4px value arc and a 2px pointer in Legend, both Signal while dragged. The legend sits above, the mono value and unit below. Bipolar values draw the arc from zero. Drag vertically (Shift for fine), use the wheel or arrow, Page and Home/End keys, double-click to type, or Ctrl+click (Cmd+click) to go back to the saved value.
+The only control for continuous values, in two sizes: large (6rem dial) for the main Parameter of a fixed stage, small (4rem) elsewhere. A flat 270 degree scale ring in Display with a 1px Edge and a 4px value arc, round a machined cap: a knurled ridge ring, an edge lit from above, a gradient top and a soft cast shadow, coloured by the `--cap-*` tokens. A 2px pointer on the cap and the arc are Legend, both Signal while dragged. The legend sits above, the mono value and unit below. Bipolar values draw the arc from zero. Drag vertically (Shift for fine), use the wheel or arrow, Page and Home/End keys, double-click to type, or Ctrl+click (Cmd+click) to go back to the saved value.
 
 ### State Chips
 
@@ -284,7 +284,7 @@ A 2px Signal outline at -4px, for keyboard focus only. On a lit key it is Signal
 
 ### Don't:
 
-- **Don't** round corners, or add shadows, gradients, gloss or bevels.
+- **Don't** round corners, or add shadows, gradients, gloss or bevels anywhere but the knob cap.
 - **Don't** put Signal Orange on more than one lit key in a view.
 - **Don't** fill a surface with a Category tint.
 - **Don't** use pedal photos, Neural DSP logos, trade dress or category colours.

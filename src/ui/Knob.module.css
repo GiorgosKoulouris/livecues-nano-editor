@@ -11,6 +11,20 @@
   opacity: 0.4;
 }
 
+.knob[data-size='large'] {
+  width: 7.5rem;
+}
+
+.dial svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.knob[data-size='large'] .dial svg {
+  width: 6rem;
+  height: 6rem;
+}
+
 .dial {
   display: flex;
   padding: var(--space-1);
@@ -25,6 +39,43 @@
 .track {
   fill: var(--display);
   stroke: var(--edge);
+  stroke-width: 1px;
+}
+
+.edgeLit {
+  stop-color: var(--cap-edge-lit);
+}
+
+.edgeMid {
+  stop-color: var(--cap-edge-mid);
+}
+
+.edgeDark {
+  stop-color: var(--cap-edge-dark);
+}
+
+.topLit {
+  stop-color: var(--cap-top-lit);
+}
+
+.topDark {
+  stop-color: var(--cap-top-dark);
+}
+
+.shadow {
+  fill: var(--display);
+  opacity: 0.8;
+}
+
+.ridges {
+  fill: none;
+  stroke: var(--display);
+  stroke-width: 1px;
+  opacity: 0.85;
+}
+
+.top {
+  stroke: var(--display);
   stroke-width: 1px;
 }
 

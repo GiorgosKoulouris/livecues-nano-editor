@@ -16,6 +16,7 @@ import { Key } from '../../ui/Key';
 import { Knob } from '../../ui/Knob';
 import styles from './Editor.module.css';
 import { FxPanel } from './FxPanel';
+import { ParamCell, ParamCluster } from './ParamCell';
 import { LibraryLoadDialog, useLibraryPick } from './LibraryLoad';
 import { SlotPicker } from './SlotPicker';
 import { stageName, type StageId } from './stages';
@@ -88,32 +89,39 @@ function GatePanel({ preset, disabled, storedSettings, onEdit }: PanelProps) {
   const reduce = (percent: number) => onEdit({ type: 'setGateReduction', percent });
 
   return (
-    <div className={styles.controls}>
-      <Key
-        role="switch"
-        aria-checked={enabled}
-        aria-label={stageName('gate')}
-        variant={enabled ? 'lit' : 'sunk'}
-        disabled={disabled}
-        onClick={toggle}
-      >
-        {t(enabled ? 'chain.on' : 'chain.off')}
-      </Key>
-      <Knob
-        label={t('gate.reduction')}
-        value={reduction ?? 0}
-        min={0}
-        max={100}
-        step={1}
-        // The pedal may report no percentage.
-        format={(v) =>
-          reduction === null ? t('unit.none') : t('unit.percent', { value: String(v) })
-        }
-        disabled={disabled}
-        resetValue={() => storedSettings()?.gate.reduction ?? null}
-        onChange={reduce}
-      />
-    </div>
+    <>
+      <div className={styles.strip}>
+        <Key
+          role="switch"
+          aria-checked={enabled}
+          aria-label={stageName('gate')}
+          variant={enabled ? 'lit' : 'sunk'}
+          disabled={disabled}
+          onClick={toggle}
+        >
+          {t(enabled ? 'chain.on' : 'chain.off')}
+        </Key>
+      </div>
+      <div className={styles.params}>
+        <ParamCell>
+          <Knob
+            label={t('gate.reduction')}
+            size="large"
+            value={reduction ?? 0}
+            min={0}
+            max={100}
+            step={1}
+            // The pedal may report no percentage.
+            format={(v) =>
+              reduction === null ? t('unit.none') : t('unit.percent', { value: String(v) })
+            }
+            disabled={disabled}
+            resetValue={() => storedSettings()?.gate.reduction ?? null}
+            onChange={reduce}
+          />
+        </ParamCell>
+      </div>
+    </>
   );
 }
 
@@ -165,49 +173,56 @@ function CapturePanel({
   );
 
   return (
-    <div className={styles.controls}>
-      <SlotPicker
-        label={t('capture.slot')}
-        // A Capture taken straight from the Library is in no Capture Slot.
-        current={
-          bypassed
-            ? t('capture.bypassed')
-            : typeof slot === 'number'
-              ? `${slot} ${name ?? ''}`
-              : (name ?? '')
-        }
-        banks={banks}
-        slot={slot}
-        libraryGroups={groups}
-        disabled={disabled}
-        onSlot={choose}
-        onBypass={() => choose(null)}
-        onLibrary={pick}
-      />
-      <Key
-        aria-pressed={bypassed}
-        disabled={disabled}
-        onClick={() => choose(bypassed ? lastSlot : null)}
-      >
-        {t('capture.bypass')}
-      </Key>
-      <Knob
-        label={t('capture.volume')}
-        value={shownDb(volumeDb)}
-        min={CAPTURE_DB.min}
-        max={CAPTURE_DB.max}
-        step={0.5}
-        bipolar
-        format={(v) => t('unit.db', { value: v.toFixed(1) })}
-        disabled={disabled}
-        resetValue={() => {
-          const db = storedSettings()?.capture.volumeDb;
-          // Stored Settings are rounded: the pedal's own value tells whether they differ.
-          if (db === undefined || captureDbToRaw(db) === captureDbToRaw(volumeDb)) return null;
-          return shownDb(db);
-        }}
-        onChange={turn}
-      />
+    <>
+      <div className={styles.strip}>
+        <SlotPicker
+          label={t('capture.slot')}
+          // A Capture taken straight from the Library is in no Capture Slot.
+          current={
+            bypassed
+              ? t('capture.bypassed')
+              : typeof slot === 'number'
+                ? `${slot} ${name ?? ''}`
+                : (name ?? '')
+          }
+          banks={banks}
+          slot={slot}
+          libraryGroups={groups}
+          disabled={disabled}
+          onSlot={choose}
+          onBypass={() => choose(null)}
+          onLibrary={pick}
+        />
+        <Key
+          aria-pressed={bypassed}
+          disabled={disabled}
+          onClick={() => choose(bypassed ? lastSlot : null)}
+        >
+          {t('capture.bypass')}
+        </Key>
+      </div>
+      <div className={styles.params}>
+        <ParamCell>
+          <Knob
+            label={t('capture.volume')}
+            size="large"
+            value={shownDb(volumeDb)}
+            min={CAPTURE_DB.min}
+            max={CAPTURE_DB.max}
+            step={0.5}
+            bipolar
+            format={(v) => t('unit.db', { value: v.toFixed(1) })}
+            disabled={disabled}
+            resetValue={() => {
+              const db = storedSettings()?.capture.volumeDb;
+              // Stored Settings are rounded: the pedal's own value tells whether they differ.
+              if (db === undefined || captureDbToRaw(db) === captureDbToRaw(volumeDb)) return null;
+              return shownDb(db);
+            }}
+            onChange={turn}
+          />
+        </ParamCell>
+      </div>
       {loading && (
         <LibraryLoadDialog
           warning={t('library.captureWarning', { name: loading.name })}
@@ -220,7 +235,7 @@ function CapturePanel({
           onClose={done}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -238,6 +253,7 @@ type CabKnobProps = {
   range: { min: number; max: number };
   step: number;
   unit: 'unit.db' | 'unit.hz';
+  size?: 'large' | 'small';
   disabled: boolean;
   /** `null` while there is no stored value for it. */
   storedValue: () => number | null;
@@ -250,6 +266,7 @@ function CabKnob({
   range,
   step,
   unit,
+  size,
   disabled,
   storedValue,
   onChange,
@@ -258,21 +275,24 @@ function CabKnob({
   const decimals = step < 1 ? 1 : 0;
   const onGrid = (raw: number) => Number(raw.toFixed(decimals));
   return (
-    <Knob
-      label={label}
-      value={value === null ? range.min : onGrid(value)}
-      min={range.min}
-      max={range.max}
-      step={step}
-      bipolar={unit === 'unit.db'}
-      format={(v) => (value === null ? t('unit.none') : t(unit, { value: v.toFixed(decimals) }))}
-      disabled={disabled || value === null}
-      resetValue={() => {
-        const stored = storedValue();
-        return stored === null ? null : onGrid(stored);
-      }}
-      onChange={onChange}
-    />
+    <ParamCell>
+      <Knob
+        label={label}
+        size={size}
+        value={value === null ? range.min : onGrid(value)}
+        min={range.min}
+        max={range.max}
+        step={step}
+        bipolar={unit === 'unit.db'}
+        format={(v) => (value === null ? t('unit.none') : t(unit, { value: v.toFixed(decimals) }))}
+        disabled={disabled || value === null}
+        resetValue={() => {
+          const stored = storedValue();
+          return stored === null ? null : onGrid(stored);
+        }}
+        onChange={onChange}
+      />
+    </ParamCell>
   );
 }
 
@@ -325,80 +345,93 @@ function CabPanel({
   );
 
   return (
-    <div className={styles.controls}>
-      <SlotPicker
-        label={t('cab.slot')}
-        // A Cab/IR taken straight from the Library is in no Cab Slot.
-        current={
-          bypassed
-            ? t('cab.bypassed')
-            : typeof slot === 'number'
-              ? `${slot} ${name ?? ''}`
-              : (name ?? '')
-        }
-        banks={[{ label: null, names: slotNames, before: 0 }]}
-        slot={slot}
-        libraryGroups={groups}
-        disabled={disabled}
-        onSlot={choose}
-        onBypass={() => choose(0)}
-        onLibrary={pick}
-      />
-      <Key
-        aria-pressed={bypassed}
-        disabled={disabled}
-        onClick={() => choose(bypassed ? lastSlot : 0)}
-      >
-        {t('cab.bypass')}
-      </Key>
-      {factory && (
-        <>
-          <Dropdown
-            label={t('cab.mic')}
-            options={plainOptions(mics.includes(factory.mic) ? mics : [...mics, factory.mic])}
-            value={factory.mic}
-            disabled={noSlot}
-            onValueChange={(mic) => place({ mic })}
+    <>
+      <div className={styles.strip}>
+        <SlotPicker
+          label={t('cab.slot')}
+          // A Cab/IR taken straight from the Library is in no Cab Slot.
+          current={
+            bypassed
+              ? t('cab.bypassed')
+              : typeof slot === 'number'
+                ? `${slot} ${name ?? ''}`
+                : (name ?? '')
+          }
+          banks={[{ label: null, names: slotNames, before: 0 }]}
+          slot={slot}
+          libraryGroups={groups}
+          disabled={disabled}
+          onSlot={choose}
+          onBypass={() => choose(0)}
+          onLibrary={pick}
+        />
+        <Key
+          aria-pressed={bypassed}
+          disabled={disabled}
+          onClick={() => choose(bypassed ? lastSlot : 0)}
+        >
+          {t('cab.bypass')}
+        </Key>
+      </div>
+      <div className={styles.params}>
+        {factory && (
+          <ParamCluster name={t('cab.placement')}>
+            <ParamCell legend={t('cab.mic')}>
+              <Dropdown
+                label={t('cab.mic')}
+                options={plainOptions(mics.includes(factory.mic) ? mics : [...mics, factory.mic])}
+                value={factory.mic}
+                disabled={noSlot}
+                onValueChange={(mic) => place({ mic })}
+              />
+            </ParamCell>
+            <ParamCell legend={t('cab.position')}>
+              <Dropdown
+                label={t('cab.position')}
+                options={plainOptions(CAB_POSITIONS)}
+                value={String(factory.position)}
+                disabled={noSlot}
+                onValueChange={(position) => place({ position: Number(position) })}
+              />
+            </ParamCell>
+          </ParamCluster>
+        )}
+        <ParamCluster name={t('cab.filter')}>
+          <CabKnob
+            label={t('cab.highPass')}
+            value={shown?.highPass ?? null}
+            range={CAB_RANGES.highPass}
+            step={1}
+            unit="unit.hz"
+            disabled={disabled}
+            storedValue={storedCabValue('highPass')}
+            onChange={(hz) => onEdit({ type: 'setCabHighPass', hz })}
           />
-          <Dropdown
-            label={t('cab.position')}
-            options={plainOptions(CAB_POSITIONS)}
-            value={String(factory.position)}
-            disabled={noSlot}
-            onValueChange={(position) => place({ position: Number(position) })}
+          <CabKnob
+            label={t('cab.lowPass')}
+            value={shown?.lowPass ?? null}
+            range={CAB_RANGES.lowPass}
+            step={1}
+            unit="unit.hz"
+            disabled={disabled}
+            storedValue={storedCabValue('lowPass')}
+            onChange={(hz) => onEdit({ type: 'setCabLowPass', hz })}
           />
-        </>
-      )}
-      <CabKnob
-        label={t('cab.level')}
-        value={shown?.level ?? null}
-        range={CAB_RANGES.level}
-        step={0.1}
-        unit="unit.db"
-        disabled={disabled}
-        storedValue={storedCabValue('level')}
-        onChange={(db) => onEdit({ type: 'setCabLevel', db })}
-      />
-      <CabKnob
-        label={t('cab.highPass')}
-        value={shown?.highPass ?? null}
-        range={CAB_RANGES.highPass}
-        step={1}
-        unit="unit.hz"
-        disabled={disabled}
-        storedValue={storedCabValue('highPass')}
-        onChange={(hz) => onEdit({ type: 'setCabHighPass', hz })}
-      />
-      <CabKnob
-        label={t('cab.lowPass')}
-        value={shown?.lowPass ?? null}
-        range={CAB_RANGES.lowPass}
-        step={1}
-        unit="unit.hz"
-        disabled={disabled}
-        storedValue={storedCabValue('lowPass')}
-        onChange={(hz) => onEdit({ type: 'setCabLowPass', hz })}
-      />
+        </ParamCluster>
+        <ParamCluster>
+          <CabKnob
+            label={t('cab.level')}
+            size="large"
+            value={shown?.level ?? null}
+            range={CAB_RANGES.level}
+            step={0.1}
+            unit="unit.db"
+            disabled={disabled}
+            storedValue={storedCabValue('level')}
+            onChange={(db) => onEdit({ type: 'setCabLevel', db })}
+          />
+        </ParamCluster>
+      </div>
       {loading && (
         <LibraryLoadDialog
           warning={t('library.cabWarning', { name: loading.name })}
@@ -410,12 +443,10 @@ function CabPanel({
           onClose={done}
         />
       )}
-    </div>
+    </>
   );
 }
 
-/** In the order they are shown. */
-const AMP_ORDER: readonly AmpKnob[] = ['gain', 'bass', 'mid', 'treble', 'level'];
 /** Raw 0–255 reads as 0–10. */
 const AMP_SCALE = {
   toDisplay: (raw: number) => raw / 25.5,
@@ -423,23 +454,30 @@ const AMP_SCALE = {
 };
 
 function AmpPanel({ preset, disabled, storedSettings, onEdit }: PanelProps) {
+  const knob = (name: AmpKnob, size: 'large' | 'small') => (
+    <ParamCell key={name}>
+      <Knob
+        label={t(`amp.${name}`)}
+        size={size}
+        value={preset.amp[name]}
+        min={0}
+        max={255}
+        step={1}
+        mapping={AMP_SCALE}
+        format={(v) => v.toFixed(1)}
+        disabled={disabled}
+        resetValue={() => storedSettings()?.amp[name] ?? null}
+        onChange={(raw) => onEdit({ type: 'setAmpKnob', knob: name, raw })}
+      />
+    </ParamCell>
+  );
   return (
-    <div className={styles.controls}>
-      {AMP_ORDER.map((knob) => (
-        <Knob
-          key={knob}
-          label={t(`amp.${knob}`)}
-          value={preset.amp[knob]}
-          min={0}
-          max={255}
-          step={1}
-          mapping={AMP_SCALE}
-          format={(v) => v.toFixed(1)}
-          disabled={disabled}
-          resetValue={() => storedSettings()?.amp[knob] ?? null}
-          onChange={(raw) => onEdit({ type: 'setAmpKnob', knob, raw })}
-        />
-      ))}
+    <div className={styles.params}>
+      <ParamCluster>{knob('gain', 'large')}</ParamCluster>
+      <ParamCluster name={t('amp.tone')}>
+        {(['bass', 'mid', 'treble'] as const).map((name) => knob(name, 'small'))}
+      </ParamCluster>
+      <ParamCluster>{knob('level', 'large')}</ParamCluster>
     </div>
   );
 }

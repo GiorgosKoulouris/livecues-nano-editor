@@ -6,6 +6,10 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ### Changed
 
+- The Gate, Capture, Amp and Cab/IR panels each have their own layout. Gate Reduction and Capture Volume use the large knob. The Amp is Gain (large), a Tone cluster (Bass, Mid, Treble) and Level (large). The Cab/IR is a Placement cluster (Mic, Position), a Filter cluster (High Pass, Low Pass) and Level (large) last, so Tab now visits Level after Low Pass.
+- An FX Model's Parameters are laid out by rule: switches and choice lists in a row above the knobs, knobs in balanced centred rows of at most 5 (5 knobs show as 3 + 2), and Mix, Level, Volume, Output, Blend and Boost last. Thirteen Models show their Parameters in labelled Parameter Groups (Dual Delay has 7), Output last. In a narrower window the rows rebalance and the groups stack, and the area never scrolls sideways. Tab follows the reading order.
+- Each stage panel now has a header strip (on/off, Model, Capture or Cab Slot, Bypass, and the notes) above a centred parameter area. Every Parameter sits in a cell of the same width, with its legend on top, so legends line up along one line in each row. The Amp panel has no strip.
+- The knob has a new machined look: a knurled cap with a lit upper edge and a soft shadow, inside a flat scale ring. It comes in a large and a small size; behaviour is unchanged.
 - An FX Block's Model is chosen from a grid that takes the place of its controls, arranged by Role (Drive, Dynamics, Tone, Pitch, Modulation, Time) and Category. A filter field narrows it, the arrow keys move through it and Enter picks.
 - A Capture Slot or Cab Slot is chosen in a wide dialog that holds its slots (Capture: 5 banks; Cab/IR: 5 slots) and the Library, with a filter field and Bypass. A slot plays as soon as it is picked; Done keeps it, and Cancel or Esc puts back the slot, or bypass, that was active. A Library entry closes the dialog and goes on to the Library load dialog.
 - The Preset sidebar widens with the window, from 18rem to 26rem. A long Preset name stays on one line, ends in an ellipsis and shows in full on hover.

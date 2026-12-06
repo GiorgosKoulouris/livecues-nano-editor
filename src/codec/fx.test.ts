@@ -9,6 +9,7 @@ import {
   fxParamReadRequest,
   initialState,
   isParamEnabled,
+  layoutOrder,
   next,
   type FxCategory,
 } from './index.ts';
@@ -49,6 +50,51 @@ describe('the FX Model catalogue', () => {
     for (const model of FX_MODELS) {
       expect([...model.displayOrder].sort((a, b) => a - b)).toEqual(model.params.map((_, i) => i));
     }
+  });
+
+  it('covers every Parameter once in each grouped Model', () => {
+    const grouped = FX_MODELS.filter((m) => m.groups);
+    expect(grouped.map((m) => m.name)).toHaveLength(13);
+    for (const model of grouped) {
+      const all = model.groups!.flatMap((g) => g.params);
+      expect([...all].sort((a, b) => a - b)).toEqual(model.params.map((_, i) => i));
+      expect(model.groups!.at(-1)!.name).toBe('Output');
+    }
+  });
+
+  it('lays out an ungrouped Model with Output-type Parameters last', () => {
+    const names = (m: string) => layoutOrder(named(m)).map((i) => named(m).params[i]!.name);
+    expect(names('Chief BD2')).toEqual(['Gain', 'Tone', 'Volume']);
+    expect(names('Hall')[named('Hall').params.length - 1]).toBe('Mix');
+  });
+
+  it('lays out a grouped Model group by group, Output last', () => {
+    const m = named('Tape Delay');
+    expect(layoutOrder(m).map((i) => m.params[i]!.name)).toEqual([
+      'Sync',
+      'Sync Note',
+      'Delay Time',
+      'Feedback',
+      'Ping Pong',
+      'Wow',
+      'Flutter',
+      'Drive',
+      'High Pass',
+      'Low Pass',
+      'Mix',
+    ]);
+  });
+
+  it('groups Parametric 3 by band, Output last', () => {
+    const m = named('Parametric 3');
+    expect(m.groups!.map((g) => g.name)).toEqual(['Band 1', 'Band 2', 'Band 3', 'Output']);
+    expect(m.groups![1]!.params.map((i) => m.params[i]!.name)).toEqual([
+      '2 Active',
+      '2 Type',
+      '2 Gain',
+      '2 Freq',
+      '2 Q',
+    ]);
   });
 
   it('keeps the wire order of PROTOCOL-NOTES §16', () => {

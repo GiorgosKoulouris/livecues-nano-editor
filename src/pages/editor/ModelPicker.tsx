@@ -66,7 +66,7 @@ export function ModelPicker({ block, current, onPick, onClose }: ModelPickerProp
   // Keep the highlighted Model in view.
   useEffect(() => {
     if (highlighted !== null)
-      document.getElementById(optionId(highlighted))?.scrollIntoView?.({ block: 'nearest' });
+      document.getElementById(`${id}-${highlighted}`)?.scrollIntoView?.({ block: 'nearest' });
   }, [id, highlighted]);
 
   return (

@@ -90,6 +90,52 @@ describe('FX Blocks', () => {
     120_000,
   );
 
+  const accessibleName = (el: Element) =>
+    el.getAttribute('aria-label') ??
+    (el.getAttribute('aria-labelledby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+      .trim();
+
+  /** The names of the controls Tab visits from the Model key, until focus leaves the panel. */
+  async function tabOrder(user: User, count: number) {
+    await user.click(screen.getByRole('button', { name: /^Model / }));
+    await user.keyboard('{Escape}');
+    const names: string[] = [];
+    for (let i = 0; i < count; i++) {
+      await user.tab();
+      names.push(accessibleName(document.activeElement!));
+    }
+    return names;
+  }
+
+  it('tabs through an ungrouped Model in reading order, Output last', async () => {
+    const { user } = await open('Pre FX 1', allBlocks(true));
+    await chooseModel(user, 'Chief BD2');
+    await rendersParameters('pre1', fxModelById(18)!);
+    expect(await tabOrder(user, 3)).toEqual(['Gain', 'Tone', 'Volume']);
+  });
+
+  it('shows Dual Delay as its 7 groups with Output last, and tabs group by group', async () => {
+    const { user } = await open('Post FX 2', allBlocks(true));
+    await chooseModel(user, 'Dual Delay');
+    const model = FX_MODELS.find((m) => m.name === 'Dual Delay')!;
+    await rendersParameters('post2', model);
+    const groups = within(screen.getByRole('region', { name: 'Post FX 2' })).getAllByRole('group');
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
+      'Left',
+      'Right',
+      'Feedback',
+      'Dynamics',
+      'Tone',
+      'Modulation',
+      'Output',
+    ]);
+    // Left: its switch, then its knobs (Sync Note L is disabled while Sync L is off).
+    expect(await tabOrder(user, 3)).toEqual(['Sync L', 'Delay Time L', 'Feedback L']);
+  });
+
   it('has an FX Block first to offer every Model', () => {
     expect(FX_MODELS.every((model) => FX_BLOCKS.includes(model.blocks[0]!))).toBe(true);
   });

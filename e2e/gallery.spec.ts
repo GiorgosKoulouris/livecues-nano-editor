@@ -111,6 +111,31 @@ test('works a knob by keyboard alone', async ({ page }) => {
   await expect(knob).toBeFocused();
 });
 
+test('matches the large knob at rest, focused, dragged and typed into', async ({ page }) => {
+  const frame = specimen(page, 'knob-large');
+  const knob = frame.getByRole('slider', { name: 'Drive' });
+  await knob.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(frame).toHaveScreenshot('knob-large.png');
+  await knob.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(knob).toBeFocused();
+  await expect(frame).toHaveScreenshot('knob-large-focus.png');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Drive' })).toBeFocused();
+  await expect(frame).toHaveScreenshot('knob-large-editing.png');
+  await page.keyboard.press('Escape');
+  const box = (await knob.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 40, { steps: 4 });
+  await expect(frame).toHaveScreenshot('knob-large-dragging.png');
+  await page.mouse.up();
+  await expect(specimen(page, 'knob-large-disabled')).toHaveScreenshot('knob-large-disabled.png');
+  await expect(specimen(page, 'knob-large-bipolar')).toHaveScreenshot('knob-large-bipolar.png');
+});
+
 test('turns a knob with the wheel without scrolling the page', async ({ page }) => {
   const knob = page.getByRole('slider', { name: 'Gain' });
   await knob.scrollIntoViewIfNeeded();

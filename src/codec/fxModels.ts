@@ -53,7 +53,119 @@ function model(
   return { id, name, category, blocks, params, displayOrder };
 }
 
-export const FX_MODELS: readonly FxModel[] = [
+/** Parameter Groups by Model name, as Parameter names in the order to show them. */
+const GROUP_TABLE: Record<string, readonly (readonly [string, readonly string[]])[]> = {
+  'Graphic 9': [
+    ['Bands', ['65Hz', '125Hz', '250Hz', '500hz', '1kHz', '2kHz', '4kHz', '8kHz', '16kHz']],
+    ['Filter', ['HPF', 'LPF']],
+    ['Output', ['Output']],
+  ],
+  'Parametric 3': [
+    ...(['1', '2', '3'] as const).map(
+      (n) =>
+        [`Band ${n}`, [`${n} Active`, `${n} Type`, `${n} Gain`, `${n} Freq`, `${n} Q`]] as const,
+    ),
+    ['Output', ['Output']],
+  ],
+  'Envelope Filter': [
+    ['Envelope', ['Sens', 'Attack', 'Decay']],
+    ['Filter', ['LP/BP/HP', 'Freq', 'Freq Depth', 'Reso']],
+    ['Output', ['Mix', 'Level']],
+  ],
+  'Love Meat': [
+    ['Envelope', ['Sensitivity', 'Attack', 'Decay', 'Trig Detection', 'Trigger Mode']],
+    ['Filter', ['Filter Type', 'Filter Cutoff', 'Color', 'Intensity']],
+    ['Output', ['Blend', 'Level']],
+  ],
+  Tremolo: [
+    ['Time', ['Rate', 'Sync', 'Sync Note']],
+    ['Shape', ['Waveform', 'Depth', 'Duty Cycle', 'Width', 'Smoothing']],
+    ['LFO', ['LFO Active', 'Fade In', 'Fade Out']],
+    ['Output', ['Boost']],
+  ],
+  'Analog Delay': [
+    ['Time', ['Sync', 'Sync Note', 'Delay Time', 'Feedback', 'Ping Pong']],
+    ['Tone', ['High Pass', 'Low Pass', 'Drive']],
+    ['Modulation', ['Mod Rate', 'Mod Depth']],
+    ['Output', ['Mix', 'Width']],
+  ],
+  'Circular Delay': [
+    ['Time', ['Tap Preset', 'Sync', 'Sync Note', 'Delay Time', 'Feedback', 'Diffusion']],
+    ['Tone', ['High Pass', 'Low Pass', 'Vintage Mode']],
+    ['Modulation', ['Mod Rate', 'Mod Depth']],
+    ['Output', ['Mix']],
+  ],
+  'Digital Delay (ST)': [
+    ['Time', ['Sync', 'Sync Note', 'Delay Time', 'Feedback', 'Ping Pong']],
+    ['Tone', ['High Pass', 'Low Pass']],
+    ['Modulation', ['Mod Rate', 'Mod Depth']],
+    [
+      'Dynamics',
+      ['Dyn Mode', 'Dyn Depth', 'Threshold', 'Attack', 'Release', 'Knee', 'Feedback Depth'],
+    ],
+    ['Output', ['Mix', 'Width']],
+  ],
+  'Dual Delay': [
+    ['Left', ['Sync L', 'Sync Note L', 'Delay Time L', 'Feedback L']],
+    ['Right', ['Sync R', 'Sync Note R', 'Delay Time R', 'Feedback R']],
+    ['Feedback', ['X-Feedback', 'Link FBack']],
+    [
+      'Dynamics',
+      ['Dyn Mode', 'Dyn Depth', 'Threshold', 'Attack', 'Release', 'Knee', 'Feedback Depth'],
+    ],
+    ['Tone', ['High Pass', 'Low Pass']],
+    ['Modulation', ['Mod Rate', 'Mod Depth']],
+    ['Output', ['Mix']],
+  ],
+  'Dual Reverse Delay': [
+    ['Time', ['Sync', 'Overlap', 'Trig Threshold']],
+    ['Left', ['Sync Note L', 'Delay Time L', 'Feedback L']],
+    ['Right', ['Sync Note R', 'Delay Time R', 'Feedback R']],
+    ['Feedback', ['X-Feedback', 'Feedback Mode', 'Link FBack']],
+    [
+      'Dynamics',
+      ['Dyn Mode', 'Dyn Depth', 'Threshold', 'Attack', 'Release', 'Knee', 'Feedback Depth'],
+    ],
+    ['Tone', ['High Pass', 'Low Pass']],
+    ['Output', ['Mix']],
+  ],
+  'Tape Delay': [
+    ['Time', ['Sync', 'Sync Note', 'Delay Time', 'Feedback', 'Ping Pong']],
+    ['Tape', ['Wow', 'Flutter', 'Drive']],
+    ['Tone', ['High Pass', 'Low Pass']],
+    ['Output', ['Mix']],
+  ],
+  'Blossom (ST)': [
+    ['Reverb', ['Decay', 'Pre Delay', 'Diffusion', 'Modulation']],
+    ['Early Reflections', ['Extra E.R.', 'E.R. Length']],
+    ['Tone', ['High Pass', 'Low Pass', 'Bass', 'Treble']],
+    ['Output', ['Mix', 'Ducking']],
+  ],
+  Shimmer: [
+    ['Reverb', ['Decay', 'Pre Delay']],
+    ['Shimmer', ['Pitch', 'Feedback', 'Rand Pitch', 'Brightness']],
+    ['Modulation', ['Mod Speed', 'Mod Depth']],
+    ['Tone', ['Damping', 'High Pass']],
+    ['Output', ['Mix']],
+  ],
+};
+
+/** Resolves a Model's Parameter names in `GROUP_TABLE` to wire indices. */
+function withGroups(m: FxModel): FxModel {
+  const table = GROUP_TABLE[m.name];
+  if (!table) return m;
+  const groups = table.map(([name, names]) => ({
+    name,
+    params: names.map((n) => {
+      const index = m.params.findIndex((p) => p.name === n);
+      if (index < 0) throw new Error(`${m.name} has no Parameter ${n}`);
+      return index;
+    }),
+  }));
+  return { ...m, groups };
+}
+
+const MODELS: readonly FxModel[] = [
   model(
     18,
     'Chief BD2',
@@ -1215,3 +1327,5 @@ export const FX_MODELS: readonly FxModel[] = [
     ],
   ),
 ];
+
+export const FX_MODELS: readonly FxModel[] = MODELS.map(withGroups);

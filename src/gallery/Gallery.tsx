@@ -174,6 +174,40 @@ export function Gallery() {
             bipolar
           />
         </Specimen>
+        <Specimen id="knob-large">
+          <GalleryKnob
+            label="Drive"
+            initial={70}
+            min={0}
+            max={100}
+            step={1}
+            format={percent}
+            size="large"
+          />
+        </Specimen>
+        <Specimen id="knob-large-disabled">
+          <GalleryKnob
+            label="Master"
+            initial={30}
+            min={0}
+            max={100}
+            step={1}
+            size="large"
+            disabled
+          />
+        </Specimen>
+        <Specimen id="knob-large-bipolar">
+          <GalleryKnob
+            label="Trim"
+            initial={3}
+            min={-24}
+            max={12}
+            step={0.5}
+            format={decibels}
+            bipolar
+            size="large"
+          />
+        </Specimen>
       </Section>
     </main>
   );
