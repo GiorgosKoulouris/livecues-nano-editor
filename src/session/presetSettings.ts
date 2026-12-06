@@ -160,6 +160,8 @@ export async function applySettings(
     if (!(await until(isRead, TIMING.read))) return { done: false, warnings };
     // An edit made before the Stored Settings are in would keep them from the Snapshot.
     await Promise.race([session.storedSettled(), delay(TIMING.reply)]);
+    // The connection may have gone while waiting, taking the slot names with it.
+    preset();
     const { captureSlots, cabSlots } = session.store.getState();
     const { capture, cabIr, amp, gate } = settings;
 

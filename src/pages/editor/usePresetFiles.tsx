@@ -4,12 +4,14 @@
  */
 import { useState } from 'react';
 import {
-  applySettings,
-  offBlocksToRead,
+  applyFile,
+  exportPreset,
   parsePresetFile,
   presetFile,
   presetFileName,
-  readSettings,
+  type Answer,
+  type Ask,
+  type Question,
   type ApplyWarning,
   type MicChange,
   type PresetFile,
@@ -30,10 +32,10 @@ import { partNames } from './useSnapshotCheck';
 type Applied = PresetFile & { missing?: StoredPart[] };
 
 type View =
-  | { kind: 'askOff'; index: number; count: number }
+  | { kind: 'askOff'; count: number; answer: (answer: Answer) => void }
   /** No keys, and it cannot be closed, so that no edit is made meanwhile. */
   | { kind: 'busy'; title: string }
-  | { kind: 'askMic'; change: MicChange; answer: (yes: boolean) => void }
+  | { kind: 'askMic'; change: MicChange; answer: (answer: 'yes' | 'no') => void }
   | { kind: 'told'; title: string; description: string; notes?: readonly string[] };
 
 export function downloadPresetFile(
@@ -85,47 +87,44 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
   const tell = (title: string, description: string, notes?: readonly string[]) =>
     setView({ kind: 'told', title, description, notes });
 
-  const write = async (index: number, readOffBlocks: boolean) => {
-    const { loadedPreset } = session.store.getState();
-    const failed = () => tell(t('export.failedTitle'), t('export.failed'));
-    // The question was about one Preset.
-    if (loadedPreset?.index !== index) return failed();
-    const name = session.presetName(index);
-    setView({ kind: 'busy', title: t('export.busy') });
-    const read = await readSettings(session, { readOffBlocks });
-    const { firmware } = session.store.getState();
-    if (!read || !firmware) return failed();
-    downloadPresetFile(read.settings, { firmware, name, exported: new Date() });
-    if (read.unread.length === 0) return setView(null);
-    const notes = read.unread.map((block) => t('export.unread', { stage: stageName(block) }));
-    tell(t('export.partTitle'), '', notes);
+  /** Asks through a dialog, and goes back to `busy` once it is answered. */
+  const asking = (busy: View): Ask => {
+    const ask = (question: Question) =>
+      new Promise<Answer>((resolve) => {
+        const answer = (given: Answer) => {
+          setView(busy);
+          resolve(given);
+        };
+        setView(
+          question.kind === 'readOffBlocks'
+            ? { kind: 'askOff', count: question.count, answer }
+            : { kind: 'askMic', change: question.change, answer },
+        );
+      });
+    return ask as Ask;
   };
 
-  const exportPreset = () => {
-    const preset = session.store.getState().loadedPreset;
-    if (!preset) return;
-    const count = offBlocksToRead(preset).length;
-    if (count > 0) setView({ kind: 'askOff', index: preset.index, count });
-    else void write(preset.index, false);
+  const exportFile = async () => {
+    const busy: View = { kind: 'busy', title: t('export.busy') };
+    setView(busy);
+    const outcome = await exportPreset(session, asking(busy));
+    if (outcome.kind === 'cancelled') return setView(null);
+    if (outcome.kind === 'failed') return tell(t('export.failedTitle'), t('export.failed'));
+    const { settings, name, firmware, unread } = outcome;
+    downloadPresetFile(settings, { firmware, name, exported: new Date() });
+    if (unread.length === 0) return setView(null);
+    const notes = unread.map((block) => t('export.unread', { stage: stageName(block) }));
+    tell(t('export.partTitle'), '', notes);
   };
 
   /** `source` words the dialogs: a Preset File import or a Snapshot restore. */
   const apply = async ({ name, settings, missing }: Applied, source: 'import' | 'restore') => {
     const busy: View = { kind: 'busy', title: t(`${source}.busy`) };
     setView(busy);
-    const { done, warnings } = await applySettings(session, settings, {
-      confirmMic: (change) =>
-        new Promise((resolve) => {
-          const answer = (yes: boolean) => {
-            setView(busy);
-            resolve(yes);
-          };
-          setView({ kind: 'askMic', change, answer });
-        }),
-    });
-    const notes = warnings.map(warningText);
-    if (missing) notes.unshift(t('restore.lacks', { parts: partNames(missing) }));
-    if (done) tell(t(`${source}.doneTitle`, { name }), t('import.done'), notes);
+    const outcome = await applyFile(session, { settings, missing }, asking(busy));
+    const notes = outcome.warnings.map(warningText);
+    if (outcome.missing) notes.unshift(t('restore.lacks', { parts: partNames(outcome.missing) }));
+    if (outcome.done) tell(t(`${source}.doneTitle`, { name }), t('import.done'), notes);
     else tell(t(`${source}.failedTitle`), t(`${source}.stopped`), notes);
   };
 
@@ -143,19 +142,19 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
 
   let dialog = null;
   if (view?.kind === 'askOff') {
-    const { index, count } = view;
+    const { count, answer } = view;
     dialog = (
       <Dialog
         open
-        onOpenChange={(open) => !open && setView(null)}
+        onOpenChange={(open) => !open && answer('cancel')}
         title={
           count === 1 ? t('export.offTitleOne') : t('export.offTitle', { count: String(count) })
         }
         description={t('export.offDescription')}
       >
-        <Key onClick={() => setView(null)}>{t('export.cancel')}</Key>
-        <Key onClick={() => void write(index, false)}>{t('export.no')}</Key>
-        <Key onClick={() => void write(index, true)}>{t('export.yes')}</Key>
+        <Key onClick={() => answer('cancel')}>{t('export.cancel')}</Key>
+        <Key onClick={() => answer('no')}>{t('export.no')}</Key>
+        <Key onClick={() => answer('yes')}>{t('export.yes')}</Key>
       </Dialog>
     );
   } else if (view?.kind === 'busy') {
@@ -165,12 +164,12 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
     dialog = (
       <Dialog
         open
-        onOpenChange={(open) => !open && answer(false)}
+        onOpenChange={(open) => !open && answer('no')}
         title={t('mic.title', micValues(change))}
         description={t('mic.description', micValues(change))}
       >
-        <Key onClick={() => answer(false)}>{t('mic.keep')}</Key>
-        <Key variant="danger" onClick={() => answer(true)}>
+        <Key onClick={() => answer('no')}>{t('mic.keep')}</Key>
+        <Key variant="danger" onClick={() => answer('yes')}>
           {t('mic.load')}
         </Key>
       </Dialog>
@@ -199,5 +198,5 @@ export function usePresetFiles(session: Session, guard: (action: () => void) => 
 
   const restore = (snapshot: Applied) => guard(() => void apply(snapshot, 'restore'));
 
-  return { exportPreset, importFile, restore, dialog };
+  return { exportPreset: exportFile, importFile, restore, dialog };
 }

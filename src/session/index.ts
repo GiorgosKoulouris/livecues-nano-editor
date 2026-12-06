@@ -19,6 +19,15 @@ export {
   type MicChange,
   type PresetSettings,
 } from './presetSettings.ts';
+export {
+  applyFile,
+  exportPreset,
+  type Answer,
+  type Ask,
+  type ApplyOutcome,
+  type ExportOutcome,
+  type Question,
+} from './presetTransfer.ts';
 export { presetNameProblems, type PresetNameProblem } from './presetName.ts';
 export { Session } from './session.ts';
 export { lacksValues, type StoredPart } from './baseline.ts';

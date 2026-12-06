@@ -15,6 +15,10 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - The Preset sidebar widens with the window, from 18rem to 26rem. A long Preset name stays on one line, ends in an ellipsis and shows in full on hover.
 - The editor now needs a window at least 1196px wide, up from 1148px.
 
+### Fixed
+
+- An export no longer goes ahead if you load a different Preset while it asks about FX Blocks that are off. It stops with an error.
+
 ## [0.0.0] - 2026-12-04
 
 ### Added

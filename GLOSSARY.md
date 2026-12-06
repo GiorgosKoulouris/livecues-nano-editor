@@ -40,6 +40,14 @@ _Avoid_: pedal, effect slot, block (alone)
 A specific effect type that an **FX Block** can hold, such as "Green 808" or "Tape" delay, belonging to one **Category**.
 _Avoid_: effect, pedal, algorithm
 
+**Parameter**:
+One adjustable setting of a stage in the **Signal Chain**, such as the Amp's Gain, a **Cab/IR**'s mic or a delay **Model**'s Feedback; it is either a value within a range or a choice among named options, and an **FX Block**'s **Parameters** are those of its **Model**.
+_Avoid_: knob (the control, not the setting), control, setting (alone)
+
+**Parameter Group**:
+A named set of related **Parameters** of one **Model**, such as the "Modulation" **Parameters** of a delay, that the editor shows together; only **Models** with many **Parameters** have them, and the **Nano Cortex** itself has no **Parameter Groups**.
+_Avoid_: section, bank, page
+
 **Category**:
 A family of **Models** (Overdrive, Modulation, Delay, Reverb, …) that decides which **FX Blocks** may hold them.
 _Avoid_: type, group
