@@ -1,49 +1,22 @@
 /** An FX Block: on/off, its Model and the Model's parameters (spec §6). */
 import {
-  fxCategoryIn,
   fxModelById,
-  fxModelsFor,
   isParamEnabled,
   isSwitchParam,
   knobScaleFor,
   type FxBlock,
-  type FxCategory,
   type FxParam,
 } from '../../codec';
+import { useEffect, useRef, useState } from 'react';
 import { lacksValues } from '../../session';
 import { t } from '../../strings';
-import { CategoryGlyph } from '../../ui/CategoryGlyph';
 import { Dropdown } from '../../ui/Dropdown';
 import { Key } from '../../ui/Key';
 import { Knob } from '../../ui/Knob';
 import styles from './Editor.module.css';
+import { ModelPicker } from './ModelPicker';
 import type { PanelProps } from './StagePanel';
-import { CATEGORY_OF, fxCategoryName, stageName } from './stages';
-
-/** The Categories an FX Block may hold are those of its Models, in this order. */
-const CATEGORY_ORDER: readonly FxCategory[] = [
-  'Overdrive',
-  'Utility',
-  'Utility/EQ',
-  'Wah/Filter',
-  'Compressor',
-  'Pitch',
-  'Modulation',
-  'Delay',
-  'Reverb',
-];
-
-function modelGroups(block: FxBlock) {
-  const models = fxModelsFor(block);
-  return CATEGORY_ORDER.flatMap((category) => {
-    const options = models
-      .filter((model) => fxCategoryIn(model, block) === category)
-      .map(({ id, name }) => ({ value: String(id), label: name }));
-    if (options.length === 0) return [];
-    const icon = <CategoryGlyph category={CATEGORY_OF[category]} />;
-    return [{ label: fxCategoryName(category), icon, options }];
-  });
-}
+import { stageName } from './stages';
 
 export function FxPanel({
   block,
@@ -54,6 +27,28 @@ export function FxPanel({
 }: PanelProps & { block: FxBlock }) {
   const { enabled, model: modelId, values } = preset.fxBlocks[block];
   const model = fxModelById(modelId);
+  // Another FX Block mounts a new panel, which closes the picker.
+  const [picking, setPicking] = useState(false);
+  const modelKey = useRef<HTMLButtonElement>(null);
+  const wasPicking = useRef(false);
+  useEffect(() => {
+    if (wasPicking.current && !picking) modelKey.current?.focus();
+    wasPicking.current = picking;
+  }, [picking]);
+
+  if (picking) {
+    return (
+      <ModelPicker
+        block={block}
+        current={modelId}
+        onPick={(next) => {
+          if (next !== modelId) onEdit({ type: 'setFxModel', block, model: next });
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
+      />
+    );
+  }
 
   return (
     <div className={styles.controls}>
@@ -67,14 +62,14 @@ export function FxPanel({
       >
         {t(enabled ? 'chain.on' : 'chain.off')}
       </Key>
-      <Dropdown
-        label={t('fx.model')}
-        options={modelGroups(block)}
-        value={model ? String(model.id) : ''}
-        placeholder={t('chain.unknownModel')}
+      <Key
+        ref={modelKey}
+        aria-haspopup="listbox"
         disabled={disabled}
-        onValueChange={(id) => onEdit({ type: 'setFxModel', block, model: Number(id) })}
-      />
+        onClick={() => setPicking(true)}
+      >
+        {t('fx.model')} {model ? model.name : t('chain.unknownModel')}
+      </Key>
       {!enabled && <p className={styles.note}>{t('fx.off')}</p>}
       {lacksValues(preset, block) && <p className={styles.note}>{t('fx.reading')}</p>}
       {enabled &&

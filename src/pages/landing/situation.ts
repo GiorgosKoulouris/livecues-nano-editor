@@ -8,7 +8,7 @@ import { browserBluetooth } from '../../session/webBluetooth';
 export type Situation = 'narrow' | 'unsupported' | 'ready';
 
 /** The narrowest viewport at which the editor shows without clipping (spec §11). */
-const EDITOR_MIN_WIDTH = 1148;
+const EDITOR_MIN_WIDTH = 1196;
 
 const wide = () => window.matchMedia(`(min-width: ${EDITOR_MIN_WIDTH}px)`);
 

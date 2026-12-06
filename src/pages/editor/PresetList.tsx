@@ -82,6 +82,7 @@ export function PresetList(props: PresetListProps) {
               <button
                 type="button"
                 className={styles.preset}
+                title={name || undefined}
                 aria-current={loaded || undefined}
                 // Loading the Loaded Preset again would only discard its changes.
                 onClick={() => index !== (loadingPreset ?? loadedPreset?.index) && onLoad(index)}

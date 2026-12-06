@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   loadCabSlot,
   selectCabSlot,
+  selectCaptureSlot,
   setAmpKnob,
   setCabHighPass,
   setCabLevel,
@@ -133,41 +134,103 @@ describe('Gate', () => {
 });
 
 describe('Capture', () => {
-  const choice = () => screen.getByRole('combobox', { name: 'Capture Slot' });
-  const bypass = () => screen.getByRole('button', { name: 'Bypass' });
+  const key = () => screen.getByRole('button', { name: /^Capture Slot/ });
+  const panelBypass = () => screen.getByRole('button', { name: 'Bypass' });
+  const modal = () => screen.getByRole('dialog', { name: 'Capture Slot' });
+  const slot = (name: RegExp) => within(modal()).getByRole('button', { name });
+  type User = ReturnType<typeof userEvent.setup>;
 
-  async function choose(user: ReturnType<typeof userEvent.setup>, option: RegExp) {
-    choice().focus();
-    await user.keyboard('{Enter}');
-    await user.click(screen.getByRole('option', { name: option }));
+  async function openModal(user: User) {
+    await user.click(key());
+    return modal();
   }
 
-  it('offers the 25 Capture Slots in 5 banks, and sends the recorded frame', async () => {
+  it('offers the 25 Capture Slots in 5 banks, and sends the recorded frame at once', async () => {
     const { user, sent } = await open('Capture');
-    choice().focus();
-    await user.keyboard('{Enter}');
+    await openModal(user);
     for (let bank = 1; bank <= 5; bank++) {
-      const group = screen.getByRole('group', { name: `Bank ${bank}` });
-      expect(within(group).getAllByRole('option')).toHaveLength(5);
+      const group = within(modal()).getByRole('group', { name: `Bank ${bank}` });
+      expect(within(group).getAllByRole('button')).toHaveLength(5);
     }
-    await user.click(screen.getByRole('option', { name: /^25 / }));
+    await user.click(slot(/^25 /));
     await vi.waitFor(() => expect(sent()).toEqual([RECORDED_WRITES['08C0 capture change 25']]));
-    expect(choice()).toHaveTextContent(/^25 /);
+    // The modal stays open, with the new slot marked.
+    expect(slot(/^25 /)).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(modal()).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(key()).toHaveTextContent(/25 /);
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('puts back the slot that was active on Cancel, and on Esc', async () => {
+    const { user, sent, session } = await open('Capture');
+    await openModal(user);
+    await user.click(slot(/^25 /));
+    await vi.waitFor(() => expect(sent()).toHaveLength(1));
+    await reported(session);
+    await user.click(within(modal()).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent().at(-1)).toBe(toHex(selectCaptureSlot(7)));
+    await reported(session);
+
+    await openModal(user);
+    await user.click(slot(/^3 /));
+    await vi.waitFor(() => expect(sent()).toHaveLength(3));
+    await reported(session);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(sent()).toHaveLength(4));
+    expect(sent().at(-1)).toBe(toHex(selectCaptureSlot(7)));
+  });
+
+  it('sends nothing on Cancel when nothing changed', async () => {
+    const { user, sent } = await open('Capture');
+    await openModal(user);
+    await user.click(within(modal()).getByRole('button', { name: 'Cancel' }));
+    expect(sent()).toEqual([]);
+  });
+
+  it('puts back bypass on Cancel', async () => {
+    const { user, sent, session } = await open('Capture');
+    await user.click(panelBypass());
+    await vi.waitFor(() => expect(sent()).toHaveLength(1));
+    await reported(session);
+    await openModal(user);
+    await user.click(slot(/^4 /));
+    await vi.waitFor(() => expect(sent()).toHaveLength(2));
+    await reported(session);
+    await user.click(within(modal()).getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => expect(sent()).toHaveLength(3));
+    expect(sent().at(-1)).toBe(sent()[0]);
+  });
+
+  it('narrows the slots by name', async () => {
+    const { user } = await open('Capture');
+    await openModal(user);
+    await user.type(
+      within(modal()).getByRole('textbox', { name: 'Filter slots and Library' }),
+      'anima',
+    );
+    expect(within(modal()).queryByRole('group', { name: 'Bank 1' })).not.toBeInTheDocument();
+    expect(within(modal()).getAllByRole('button', { name: /anima/i }).length).toBeGreaterThan(0);
   });
 
   it('bypasses, and brings back the Capture Slot that was there', async () => {
     const { user, sent, session } = await open('Capture');
-    await choose(user, /^7 /);
+    await openModal(user);
+    await user.click(slot(/^7 /));
+    await user.click(within(modal()).getByRole('button', { name: 'Done' }));
     await reported(session);
-    expect(bypass()).toHaveAttribute('aria-pressed', 'false');
-    await user.click(bypass());
-    expect(bypass()).toHaveAttribute('aria-pressed', 'true');
-    expect(choice()).toHaveTextContent('Bypassed');
+    expect(panelBypass()).toHaveAttribute('aria-pressed', 'false');
+    await user.click(panelBypass());
+    expect(panelBypass()).toHaveAttribute('aria-pressed', 'true');
+    expect(key()).toHaveTextContent('Bypassed');
     await vi.waitFor(() => expect(sent().at(-1)).toBe('08 C0 18 01 20 00 1C 00 00 00'));
     await reported(session);
-    await user.click(bypass());
+    await user.click(panelBypass());
     await reported(session);
-    expect(choice()).toHaveTextContent(/^7 /);
+    expect(key()).toHaveTextContent(/7 /);
   });
 
   it('sends the recorded frame for Capture Volume, on a bipolar knob', async () => {
@@ -195,7 +258,17 @@ describe('Capture', () => {
 });
 
 describe('Cab/IR', () => {
-  const choice = (name = 'Cab Slot') => screen.getByRole('combobox', { name });
+  const choice = (name: string) => screen.getByRole('combobox', { name });
+  const key = () => screen.getByRole('button', { name: /^Cab Slot/ });
+  const modal = () => screen.getByRole('dialog', { name: 'Cab Slot' });
+  type User = ReturnType<typeof userEvent.setup>;
+
+  /** Opens the Cab Slot modal, auditions a slot and keeps it. */
+  async function pickSlot(user: User, option: RegExp) {
+    await user.click(key());
+    await user.click(within(modal()).getByRole('button', { name: option }));
+    await user.click(within(modal()).getByRole('button', { name: 'Done' }));
+  }
   const optional = (name: string) => screen.queryByRole('combobox', { name });
   const bypass = () => screen.getByRole('button', { name: 'Bypass' });
 
@@ -219,9 +292,44 @@ describe('Cab/IR', () => {
   it('sends the recorded frame for a Cab Slot', async () => {
     const { user, sent } = await open('Cab/IR');
     await read();
-    await choose(user, 'Cab Slot', /^3 /);
+    await pickSlot(user, /^3 /);
     await vi.waitFor(() => expect(sent()).toEqual([RECORDED_WRITES['Cab/IR slot select 3']]));
-    expect(choice()).toHaveTextContent(/^3 /);
+    expect(key()).toHaveTextContent(/Cab Slot 3 /);
+  });
+
+  it('puts back the Cab Slot on Cancel and on Esc, and sends nothing when unchanged', async () => {
+    const { user, sent, session } = await open('Cab/IR');
+    await read();
+    await user.click(key());
+    await user.click(within(modal()).getByRole('button', { name: 'Cancel' }));
+    expect(sent()).toEqual([]);
+
+    await user.click(key());
+    await user.click(within(modal()).getByRole('button', { name: /^4 / }));
+    await vi.waitFor(() => expect(sent()).toEqual([toHex(selectCabSlot(4))]));
+    expect(within(modal()).getByRole('button', { name: /^4 / })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await reported(session);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(sent().at(-1)).toBe(toHex(selectCabSlot(2))));
+  });
+
+  it('puts back bypass on Cancel', async () => {
+    const { user, sent, session } = await open('Cab/IR');
+    await read();
+    await user.click(bypass());
+    await vi.waitFor(() => expect(sent()).toEqual([toHex(selectCabSlot(0))]));
+    await reported(session);
+    await user.click(key());
+    await user.click(within(modal()).getByRole('button', { name: /^4 / }));
+    await vi.waitFor(() => expect(sent()).toHaveLength(2));
+    await reported(session);
+    await user.click(within(modal()).getByRole('button', { name: 'Cancel' }));
+    await vi.waitFor(() => expect(sent().at(-1)).toBe(toHex(selectCabSlot(0))));
+    expect(sent()).toHaveLength(3);
   });
 
   it('bypasses, and brings back the Cab Slot that was there', async () => {
@@ -229,7 +337,7 @@ describe('Cab/IR', () => {
     await read();
     await user.click(bypass());
     expect(bypass()).toHaveAttribute('aria-pressed', 'true');
-    expect(choice()).toHaveTextContent('Bypassed');
+    expect(key()).toHaveTextContent('Bypassed');
     expect(knob('Level')).toHaveAttribute('aria-disabled', 'true');
     expect(optional('Mic')).not.toBeInTheDocument();
     await vi.waitFor(() => expect(sent()).toEqual([toHex(selectCabSlot(0))]));
@@ -309,13 +417,13 @@ describe('Cab/IR', () => {
     const { user } = await open('Cab/IR', withUserIr);
     await read();
     expect(choice('Mic')).toBeInTheDocument();
-    await choose(user, 'Cab Slot', /My IR/);
+    await pickSlot(user, /My IR/);
     await vi.waitFor(() => expect(knob('Level')).not.toHaveAttribute('aria-disabled'), {
       timeout: 3000,
     });
     expect(optional('Mic')).not.toBeInTheDocument();
     expect(optional('Position')).not.toBeInTheDocument();
-    await choose(user, 'Cab Slot', /^1 /);
+    await pickSlot(user, /^1 /);
     await vi.waitFor(() => expect(choice('Mic')).toHaveTextContent('Ribbon 160'), {
       timeout: 3000,
     });

@@ -86,7 +86,7 @@
 .workspace {
   display: grid;
   flex: 1;
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: clamp(18rem, 22vw, 26rem) minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -193,6 +193,7 @@
 }
 
 .name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -574,4 +575,135 @@ button.footswitch > :global(.legend) {
   background: var(--display);
   font-family: var(--font-mono);
   font-size: var(--text-legend);
+}
+
+/* The Model picker: a grid in place of the panel's controls. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pickerBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.roles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(9rem, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.role {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.roleWide {
+  grid-column: span 2;
+}
+
+.roleName {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.modelGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.modelGroup > .category {
+  margin: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-1);
+}
+
+.tile {
+  position: relative;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-bottom: 3px solid transparent;
+  background: var(--key);
+  cursor: pointer;
+}
+
+.tile:hover,
+.tileActive {
+  background: var(--key-hover);
+}
+
+.tileActive {
+  outline: 1px solid var(--legend);
+  outline-offset: -1px;
+}
+
+.tileCurrent {
+  border-bottom-color: var(--signal);
+}
+
+/* The slot picker: slots beside the Library, in a wide Dialog. */
+.slotPicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.slotBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.slotBar .nameField {
+  flex: 1;
+}
+
+.slotColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.slotColumns > :only-child {
+  grid-column: 1 / -1;
+}
+
+.slotBanks,
+.slotLibrary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.slotTiles {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.slotPicker .tile {
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+  color: var(--legend);
+  font: inherit;
+  text-align: left;
+}
+
+.libraryItem {
+  display: block;
 }

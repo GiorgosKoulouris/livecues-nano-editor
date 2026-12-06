@@ -197,11 +197,11 @@ Eight Category tints (`tint-*`): Overdrive, Utility, Wah/Filter, Compressor, Pit
 
 ## Layout
 
-The editor fills the viewport: a top bar, a 15rem sidebar beside a scrolling main area, and a thin footer. The sidebar holds the Preset list, the Footswitch Slots and the Preset keys. The main area holds the Signal Chain, nine equal columns of at least 6rem, above the panel for the selected stage. Panel controls wrap in a flexible row with 1rem gaps, each knob 5.5rem wide under its legend. The Tuner and Tempo take over the panel area.
+The editor fills the viewport: a top bar, a sidebar of `clamp(18rem, 22vw, 26rem)` beside a scrolling main area, and a thin footer. The sidebar holds the Preset list (each name on one line, cut off with an ellipsis and in full on hover), the Footswitch Slots and the Preset keys. The main area holds the Signal Chain, nine equal columns of at least 6rem, above the panel for the selected stage. Panel controls wrap in a flexible row with 1rem gaps, each knob 5.5rem wide under its legend. The Tuner and Tempo take over the panel area.
 
 The landing page is one centred column of 40rem, in three zones (pitch, start, small print) parted by 1px Line dividers, with the Prerequisites list beside the keys in the start zone and a small note under Try the Demo. Its footer follows the zones, outside `main`. Help is one column of 44rem.
 
-Spacing uses five steps: 0.25, 0.5, 0.75, 1 and 1.5rem. Regions are separated by 1px Line dividers and surface tone. Desktop only, with no mobile or tablet layout. Where the window is narrower than the editor (1148px), the landing page offers no way in and asks for a computer.
+Spacing uses five steps: 0.25, 0.5, 0.75, 1 and 1.5rem. Regions are separated by 1px Line dividers and surface tone. Desktop only, with no mobile or tablet layout. Where the window is narrower than the editor (1196px), the landing page offers no way in and asks for a computer. `EDITOR_MIN_WIDTH` in `src/pages/landing/situation.ts` is the narrowest width at which the whole Signal Chain shows: change it with any change to the sidebar width or the chain.
 
 ## Elevation & Depth
 
@@ -248,13 +248,17 @@ A caution on a page, such as an unsupported browser: a 1px Warn Edge border roun
 
 A key as trigger with a down triangle, at least 10rem wide. The list is Bar with an Edge border; the highlighted item is Key Hover; the chosen item has a 3px Signal underline.
 
+### Model Picker
+
+The FX Block's Model key swaps the panel's controls for a grid of the Models that FX Block can hold; the Signal Chain stays in view. One column per Role (Drive, Dynamics, Tone, Pitch, Modulation, Time; Drive twice as wide, a Role with no Models left out), under each the pedal's Category headings with glyph, tint and Model count. A tile is a Key face with the Category's 3px tint stripe at its left; the current Model has a 3px Signal underline. A filter field is focused on open; the arrow keys move a 1px Legend outline through the tiles, Enter picks. A pick applies at once and returns to the Model's controls; Back to Controls or Esc returns with no change.
+
 ### Inputs / Fields
 
 Display ground, 1px Edge, Legend text. The knob's type-in field has no border and a 1px focus ring so the digits stay visible. Problems are listed in Warn Cream.
 
 ### Dialogs
 
-Centred on Chassis with a 1px Edge, 28rem wide (56rem when wide), 1.5rem padding. Actions sit at the right: Cancel quiet, destructive danger, the safe primary lit.
+Centred on Chassis with a 1px Edge, 28rem wide (56rem when wide), 1.5rem padding. Actions sit at the right: Cancel quiet, destructive danger, the safe primary lit. The slot picker is wide: a filter field and Bypass above the slot grid and the Library, with Cancel and Done (lit) at the right.
 
 ### Navigation
 

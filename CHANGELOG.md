@@ -4,6 +4,13 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- An FX Block's Model is chosen from a grid that takes the place of its controls, arranged by Role (Drive, Dynamics, Tone, Pitch, Modulation, Time) and Category. A filter field narrows it, the arrow keys move through it and Enter picks.
+- A Capture Slot or Cab Slot is chosen in a wide dialog that holds its slots (Capture: 5 banks; Cab/IR: 5 slots) and the Library, with a filter field and Bypass. A slot plays as soon as it is picked; Done keeps it, and Cancel or Esc puts back the slot, or bypass, that was active. A Library entry closes the dialog and goes on to the Library load dialog.
+- The Preset sidebar widens with the window, from 18rem to 26rem. A long Preset name stays on one line, ends in an ellipsis and shows in full on hover.
+- The editor now needs a window at least 1196px wide, up from 1148px.
+
 ## [0.0.0] - 2026-12-04
 
 ### Added

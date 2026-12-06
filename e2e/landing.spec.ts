@@ -70,31 +70,31 @@ test.describe('on a phone', () => {
 
 test('follows the width across the narrowest the editor shows at', async ({ page }) => {
   await stubBluetooth(page, true);
-  await page.setViewportSize({ width: 1147, height: 800 });
+  await page.setViewportSize({ width: 1195, height: 800 });
   await page.goto('./');
   await expect(page.getByText(/Open this page on a computer/)).toBeVisible();
   await expect(link(page, 'Open Editor')).toHaveCount(0);
   // Marks the document, so that a reload would show.
   await page.evaluate(() => void Object.assign(window, { marked: true }));
 
-  await page.setViewportSize({ width: 1148, height: 800 });
+  await page.setViewportSize({ width: 1196, height: 800 });
   await expect(link(page, 'Open Editor')).toBeVisible();
   await expect(page.getByText(/Open this page on a computer/)).toHaveCount(0);
 
-  await page.setViewportSize({ width: 1147, height: 800 });
+  await page.setViewportSize({ width: 1195, height: 800 });
   await expect(link(page, 'Open Editor')).toHaveCount(0);
   expect(await page.evaluate(() => 'marked' in window)).toBe(true);
 });
 
 test('takes the narrowest width at which the whole Signal Chain shows', async ({ page }) => {
-  await page.setViewportSize({ width: 1148, height: 800 });
+  await page.setViewportSize({ width: 1196, height: 800 });
   await page.goto('editor/?demo');
   const chain = page.getByRole('list', { name: 'Signal Chain' });
   await expect(chain).toBeVisible();
   await loadFonts(page);
   const overflow = () => chain.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
-  await page.setViewportSize({ width: 1147, height: 800 });
+  await page.setViewportSize({ width: 1195, height: 800 });
   expect(await overflow()).toBeGreaterThan(0);
 });
 

@@ -45,12 +45,18 @@ async function choose(user: User, name: string, option: string) {
   await user.click(screen.getByRole('option', { name: option }));
 }
 
+/** Opens the Model picker of the open FX Block and picks the Model by name. */
+async function chooseModel(user: User, model: string) {
+  await user.click(screen.getByRole('button', { name: /^Model / }));
+  await user.click(screen.getByRole('option', { name: model }));
+}
+
 /** Waits for the controls of every parameter of the Model. */
 async function rendersParameters(block: FxBlock, model: FxModel) {
   const shown = panel(block);
   await vi.waitFor(
     () => {
-      expect(shown.getByRole('combobox', { name: 'Model' })).toHaveTextContent(model.name);
+      expect(shown.getByRole('button', { name: /^Model / })).toHaveTextContent(model.name);
       for (const param of model.params) {
         const choiceRole = isSwitchParam(param) ? 'switch' : 'combobox';
         const role = param.kind === 'range' ? 'slider' : choiceRole;
@@ -69,7 +75,7 @@ describe('FX Blocks', () => {
       const models = FX_MODELS.filter((model) => model.blocks[0] === block);
       const { user, session } = await open(STAGE[block], allBlocks(true));
       for (const model of models) {
-        await choose(user, 'Model', model.name);
+        await chooseModel(user, model.name);
         await rendersParameters(block, model);
         // Rendered from the pedal's values for this Model.
         await vi.waitFor(
@@ -89,24 +95,82 @@ describe('FX Blocks', () => {
   });
 
   it.each([
-    ['pre1', ['Overdrive', 'Utility', 'Wah/Filter', 'Compressor', 'Pitch']],
-    ['pre2', ['Overdrive', 'Utility', 'Wah/Filter', 'Compressor', 'Pitch']],
-    ['post1', ['Utility/EQ', 'Modulation']],
-    ['post2', ['Utility/EQ', 'Delay']],
-    ['post3', ['Utility/EQ', 'Reverb']],
-  ] as const)('offers %s its Categories only, each with its glyph', async (block, categories) => {
-    const { user } = await open(STAGE[block]);
-    screen.getByRole('combobox', { name: 'Model' }).focus();
-    await user.keyboard('{Enter}');
-    const groups = screen.getAllByRole('group');
-    for (const [i, category] of categories.entries()) {
-      expect(groups[i]).toHaveAccessibleName(category);
-      expect(groups[i]!.querySelector('svg')).toBeInTheDocument();
-    }
-    expect(groups).toHaveLength(categories.length);
-    expect(screen.getAllByRole('option')).toHaveLength(
-      FX_MODELS.filter((m) => m.blocks.includes(block)).length,
+    [
+      'pre1',
+      ['Drive', 'Dynamics', 'Tone', 'Pitch'],
+      ['Overdrive', 'Compressor', 'Utility', 'Wah/Filter', 'Pitch'],
+    ],
+    [
+      'pre2',
+      ['Drive', 'Dynamics', 'Tone', 'Pitch'],
+      ['Overdrive', 'Compressor', 'Utility', 'Wah/Filter', 'Pitch'],
+    ],
+    ['post1', ['Tone', 'Modulation'], ['Utility/EQ', 'Modulation']],
+    ['post2', ['Tone', 'Time'], ['Utility/EQ', 'Delay']],
+    ['post3', ['Tone', 'Time'], ['Utility/EQ', 'Reverb']],
+  ] as const)(
+    'offers %s its Models only, by Role and Category, each Category with its glyph and count',
+    async (block, roles, categories) => {
+      const { user } = await open(STAGE[block]);
+      await user.click(screen.getByRole('button', { name: /^Model / }));
+      const grid = screen.getByRole('listbox', { name: STAGE[block] });
+      expect(
+        within(grid)
+          .getAllByRole('heading', { hidden: true })
+          .map((h) => h.textContent),
+      ).toEqual(roles);
+      const groups = within(grid).getAllByRole('group');
+      expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(categories);
+      for (const group of groups) {
+        expect(group.querySelector('svg')).toBeInTheDocument();
+        expect(group).toHaveTextContent(`· ${within(group).getAllByRole('option').length}`);
+      }
+      expect(screen.getAllByRole('option')).toHaveLength(
+        FX_MODELS.filter((m) => m.blocks.includes(block)).length,
+      );
+      expect(screen.getByRole('combobox', { name: 'Filter Models' })).toHaveFocus();
+    },
+  );
+
+  it('narrows the grid by name, moves with the arrow keys and picks with Enter', async () => {
+    const { user, sent } = await open('Pre FX 1', allBlocks(true));
+    await user.click(screen.getByRole('button', { name: /^Model / }));
+    await user.keyboard('od');
+    const names = screen.getAllByRole('option').map((o) => o.textContent!);
+    expect(names.length).toBeGreaterThan(1);
+    expect(names.every((n) => n.toLowerCase().includes('od'))).toBe(true);
+    await user.keyboard('{ArrowDown}');
+    const second = screen.getAllByRole('option')[1]!;
+    expect(screen.getByRole('combobox', { name: 'Filter Models' })).toHaveAttribute(
+      'aria-activedescendant',
+      second.id,
     );
+    await user.keyboard('{Enter}');
+    const model = FX_MODELS.find((m) => m.name === names[1])!;
+    await vi.waitFor(() => expect(sent()).toContain(toHex(setFxModel('pre1', model.id))));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(panel('pre1').getByRole('button', { name: /^Model / })).toHaveTextContent(names[1]!);
+  });
+
+  it('returns with no change on Esc or Back to Controls, and when another stage is chosen', async () => {
+    const { user, sent } = await open('Pre FX 1', allBlocks(true));
+    const model = panel('pre1').getByRole('button', { name: /^Model / });
+    await user.click(model);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Model / })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: /^Model / }));
+    await user.click(screen.getByRole('button', { name: 'Back to Controls' }));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Model / }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'Signal Chain' })).getByRole('button', {
+        name: /Post FX 1/,
+      }),
+    );
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Post FX 1' })).toBeInTheDocument();
+    expect(sent()).toEqual([]);
   });
 
   it('shows the Category tint on the panel header', async () => {
@@ -129,13 +193,13 @@ describe('FX Blocks', () => {
     expect(panel('pre1').getByText('Switch on to edit its settings')).toBeInTheDocument();
     expect(panel('pre1').queryByRole('slider')).not.toBeInTheDocument();
 
-    await choose(user, 'Model', 'OD250');
+    await chooseModel(user, 'OD250');
     await vi.waitFor(() =>
       expect(write.mock.calls.map(([f]) => toHex(f))).toContain(toHex(setFxModel('pre1', 3))),
     );
     // Past the read-back and the reads that follow it.
     await act(() => new Promise((resolve) => setTimeout(resolve, 1000)));
-    expect(panel('pre1').getByRole('combobox', { name: 'Model' })).toHaveTextContent('OD250');
+    expect(panel('pre1').getByRole('button', { name: /^Model / })).toHaveTextContent('OD250');
     expect(reads()).toEqual([]);
 
     // The same spy does see the read of a block that is on.

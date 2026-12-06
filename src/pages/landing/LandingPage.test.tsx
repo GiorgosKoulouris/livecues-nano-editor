@@ -191,11 +191,11 @@ describe('Landing', () => {
   }
 
   it('follows the width of the window', () => {
-    const resize = stubWindow(1147, {});
+    const resize = stubWindow(1195, {});
     render(<Landing />);
     expect(screen.getByText('Screen too narrow')).toBeInTheDocument();
 
-    resize(1148);
+    resize(1196);
     expect(link('Open Editor')).toBeInTheDocument();
   });
 

@@ -1,5 +1,5 @@
 /** Ctrl+click or Cmd+click sets a knob back to its value in the Stored Settings. */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { setAmpKnob } from '../../codec';
 import { parseFrame } from '../../codec/frame';
@@ -50,10 +50,13 @@ async function staysPut(name: string, sent: () => string[]) {
   expect(sent()).toHaveLength(before);
 }
 
-async function choose(user: User, name: string, option: number) {
-  screen.getByRole('combobox', { name }).focus();
-  await user.keyboard('{Enter}');
-  await user.click(screen.getAllByRole('option')[option]!);
+async function chooseCabSlot(user: User, option: number) {
+  await user.click(screen.getByRole('button', { name: /^Cab Slot/ }));
+  const dialog = within(screen.getByRole('dialog'));
+  await user.click(
+    within(dialog.getByRole('group', { name: 'Cab Slot' })).getAllByRole('button')[option]!,
+  );
+  await user.click(dialog.getByRole('button', { name: 'Done' }));
 }
 
 /** The Demo Device with Post FX 2 of the first Preset on. */
@@ -149,8 +152,7 @@ describe('Knob reset', { timeout: 30_000 }, () => {
     await settled(session);
     const before = session.store.getState().loadedPreset!.fxBlocks.post2.model;
     // The last Model of the list is a delay with knobs, and not the Demo's own.
-    screen.getByRole('combobox', { name: 'Model' }).focus();
-    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: /^Model / }));
     await user.click(screen.getAllByRole('option').at(-1)!);
     await vi.waitFor(() => {
       const block = session.store.getState().loadedPreset!.fxBlocks.post2;
@@ -167,7 +169,7 @@ describe('Knob reset', { timeout: 30_000 }, () => {
     await ready('Level');
     await settled(session);
     const before = session.store.getState().loadedPreset!.cabIr.slot;
-    await choose(user, 'Cab Slot', before === 1 ? 1 : 0);
+    await chooseCabSlot(user, before === 1 ? 1 : 0);
     await vi.waitFor(() => expect(session.store.getState().cabSettings).not.toBeNull(), {
       timeout: 10_000,
     });

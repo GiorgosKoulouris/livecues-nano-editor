@@ -135,10 +135,15 @@ test('shows the Gate and Capture panels', async ({ page }) => {
 
   await chain.getByRole('button', { name: /^Capture/ }).click();
   await expectNoAxeViolations(page);
-  await page.getByRole('combobox', { name: 'Capture Slot' }).click();
+  await page.getByRole('button', { name: /^Capture Slot/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Capture Slot' });
   // The 25 Capture Slots, then the Demo Device's 23 factory Captures.
-  await expect(page.getByRole('option')).toHaveCount(25 + 23);
-  await expectNoAxeViolations(page, { include: '[role="listbox"]' });
+  await expect(dialog.getByRole('button', { name: /^\d+ / })).toHaveCount(25);
+  await expect(
+    dialog.getByRole('group', { name: 'Library · Factory' }).getByRole('button'),
+  ).toHaveCount(23);
+  await expectNoAxeViolations(page);
+  await matches(page, 'capture-slots.png');
 });
 
 test('shows the Cab/IR panel, with a mic and position for a factory cab', async ({ page }) => {
@@ -151,16 +156,22 @@ test('shows the Cab/IR panel, with a mic and position for a factory cab', async 
   await page.getByRole('combobox', { name: 'Mic' }).click();
   await expect(page.getByRole('option')).toHaveCount(5);
   await expectNoAxeViolations(page, { include: '[role="listbox"]' });
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^Cab Slot/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cab Slot' });
+  await expect(dialog.getByRole('group', { name: 'Cab Slot' }).getByRole('button')).toHaveCount(5);
+  await matches(page, 'cab-slots.png');
 });
 
 test('loads a Library Capture into a Capture Slot', async ({ page }) => {
   await openDemo(page);
   const chain = page.getByRole('list', { name: 'Signal Chain' });
   await chain.getByRole('button', { name: /^Capture/ }).click();
-  const choice = page.getByRole('combobox', { name: 'Capture Slot' });
+  const choice = page.getByRole('button', { name: /^Capture Slot/ });
 
   await choice.click();
-  await page.getByRole('option', { name: 'Anima Fuzz 8', exact: true }).click();
+  await page.getByRole('button', { name: 'Anima Fuzz 8', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Load from the Library' });
   await expect(dialog).toBeVisible();
   await expectNoAxeViolations(page);
@@ -169,7 +180,7 @@ test('loads a Library Capture into a Capture Slot', async ({ page }) => {
   await expect(choice).toHaveText(/7 Anima Fuzz 8/);
 });
 
-test('shows an FX Block panel, with its Models grouped by Category', async ({ page }) => {
+test('shows an FX Block panel, with its Models arranged by Role', async ({ page }) => {
   await openDemo(page);
   const chain = page.getByRole('list', { name: 'Signal Chain' });
 
@@ -181,9 +192,10 @@ test('shows an FX Block panel, with its Models grouped by Category', async ({ pa
   await expect(page.getByRole('combobox', { name: 'Sync Note' })).toBeDisabled();
   await matches(page, 'fx.png');
 
-  await page.getByRole('combobox', { name: 'Model' }).click();
+  await page.getByRole('button', { name: /^Model / }).click();
   await expect(page.getByRole('group', { name: 'Delay' })).toBeVisible();
-  await expectNoAxeViolations(page, { include: '[role="listbox"]' });
+  await expect(page.getByRole('combobox', { name: 'Filter Models' })).toBeFocused();
+  await matches(page, 'fx-models.png');
 });
 
 test('follows a Preset change on the pedal and says what it discarded', async ({ page }) => {
@@ -406,4 +418,23 @@ test('goes home from the lockup of the Demo without asking', async ({ page }) =>
   await openDemo(page);
   await page.getByRole('link', { name: 'LiveCues NanoEditor' }).click();
   await expect(page.getByRole('link', { name: 'Try the Demo' })).toBeVisible();
+});
+
+test('Sizes the Preset sidebar to the window, and cuts a long name short', async ({ page }) => {
+  const width = () =>
+    presets(page).evaluate((nav) => nav.parentElement!.getBoundingClientRect().width);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openDemo(page);
+  expect(await width()).toBeCloseTo(288, 0);
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  expect(await width()).toBeCloseTo(416, 0);
+
+  const name = presets(page).locator('li').first().locator('[class*="name"]');
+  await name.evaluate((el) => (el.textContent = 'W'.repeat(64)));
+  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await name.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+  await expect(presets(page).locator('li').first().getByRole('button')).toHaveAttribute(
+    'title',
+    'Glass Clean',
+  );
 });

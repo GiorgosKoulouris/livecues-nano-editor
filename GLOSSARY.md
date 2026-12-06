@@ -44,6 +44,10 @@ _Avoid_: effect, pedal, algorithm
 A family of **Models** (Overdrive, Modulation, Delay, Reverb, …) that decides which **FX Blocks** may hold them.
 _Avoid_: type, group
 
+**Role**:
+What a set of **Categories** does to the sound, such as Drive, Dynamics, Tone, Pitch, Modulation or Time, used by the editor to arrange **Models** for choosing; each **Category** belongs to exactly one **Role**, and the **Nano Cortex** itself has no **Roles**.
+_Avoid_: group, section, family, super-category
+
 **Tempo**:
 The beats-per-minute value that tempo-synced **Models** follow, kept either per **Preset** or globally for the whole **Nano Cortex**.
 _Avoid_: BPM (as a name for the setting), clock

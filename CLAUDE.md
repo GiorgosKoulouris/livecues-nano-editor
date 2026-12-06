@@ -6,7 +6,9 @@ Ask the user every question through the `AskUserQuestion` tool: clarifying quest
 
 ## Checks and references
 
-- Full check, before calling work done: `sh scripts/check.sh` (`npm run check` plus Playwright, about two minutes).
+- Full check, before calling work done: `sh scripts/check.sh` (`npm run check` plus Playwright, about two minutes). While iterating use `npm run check`; run `check.sh` once, after the last edit, and never two at once.
+- A new e2e screenshot has no baseline and fails its first run: create it with `npx playwright test --update-snapshots <spec>`, then run `check.sh`.
+- A user-visible change gets a `CHANGELOG.md` entry under `[Unreleased]` in the same commit.
 - Community protocol sources (spec §2): `sh scripts/fetch-references.sh` puts them in `.references/`. Read them there.
 
 ## Agent skills

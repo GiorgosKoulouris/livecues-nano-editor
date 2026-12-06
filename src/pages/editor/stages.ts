@@ -23,6 +23,20 @@ export const CATEGORY_OF: Record<FxCategory, Category> = {
   Reverb: 'delayReverb',
 };
 
+/** How the Categories are arranged for choosing a Model, in the order shown. */
+export const ROLES = [
+  { role: 'Drive', categories: ['Overdrive'] },
+  { role: 'Dynamics', categories: ['Compressor', 'Utility'] },
+  { role: 'Tone', categories: ['Wah/Filter', 'Utility/EQ'] },
+  { role: 'Pitch', categories: ['Pitch'] },
+  { role: 'Modulation', categories: ['Modulation'] },
+  { role: 'Time', categories: ['Delay', 'Reverb'] },
+] as const satisfies readonly { role: string; categories: readonly FxCategory[] }[];
+
+export type Role = (typeof ROLES)[number]['role'];
+
+export const fxRoleName = (role: Role) => t(`fxRole.${role}` satisfies StringKey);
+
 export const fxCategoryName = (category: FxCategory) =>
   t(`fxCategory.${category}` satisfies StringKey);
 

@@ -16,7 +16,8 @@ import { Key } from '../../ui/Key';
 import { Knob } from '../../ui/Knob';
 import styles from './Editor.module.css';
 import { FxPanel } from './FxPanel';
-import { LibraryLoadDialog, slotOptions, useLibraryPick } from './LibraryLoad';
+import { LibraryLoadDialog, useLibraryPick } from './LibraryLoad';
+import { SlotPicker } from './SlotPicker';
 import { stageName, type StageId } from './stages';
 
 export type PanelProps = {
@@ -147,10 +148,8 @@ function CapturePanel({
     { length: Math.ceil((slots?.length ?? 0) / SLOTS_PER_BANK) },
     (_, b) => ({
       label: t('capture.bank', { bank: String(b + 1) }),
-      options: slotOptions(
-        slots!.slice(b * SLOTS_PER_BANK, (b + 1) * SLOTS_PER_BANK),
-        b * SLOTS_PER_BANK,
-      ),
+      names: slots!.slice(b * SLOTS_PER_BANK, (b + 1) * SLOTS_PER_BANK),
+      before: b * SLOTS_PER_BANK,
     }),
   );
 
@@ -167,14 +166,23 @@ function CapturePanel({
 
   return (
     <div className={styles.controls}>
-      <Dropdown
+      <SlotPicker
         label={t('capture.slot')}
-        options={[...banks, ...groups]}
-        value={typeof slot === 'number' ? String(slot) : ''}
         // A Capture taken straight from the Library is in no Capture Slot.
-        placeholder={bypassed ? t('capture.bypassed') : (name ?? undefined)}
+        current={
+          bypassed
+            ? t('capture.bypassed')
+            : typeof slot === 'number'
+              ? `${slot} ${name ?? ''}`
+              : (name ?? '')
+        }
+        banks={banks}
+        slot={slot}
+        libraryGroups={groups}
         disabled={disabled}
-        onValueChange={pick}
+        onSlot={choose}
+        onBypass={() => choose(null)}
+        onLibrary={pick}
       />
       <Key
         aria-pressed={bypassed}
@@ -318,14 +326,23 @@ function CabPanel({
 
   return (
     <div className={styles.controls}>
-      <Dropdown
+      <SlotPicker
         label={t('cab.slot')}
-        options={[...slotOptions(slotNames), ...groups]}
-        value={typeof slot === 'number' ? String(slot) : ''}
         // A Cab/IR taken straight from the Library is in no Cab Slot.
-        placeholder={bypassed ? t('cab.bypassed') : (name ?? undefined)}
+        current={
+          bypassed
+            ? t('cab.bypassed')
+            : typeof slot === 'number'
+              ? `${slot} ${name ?? ''}`
+              : (name ?? '')
+        }
+        banks={[{ label: null, names: slotNames, before: 0 }]}
+        slot={slot}
+        libraryGroups={groups}
         disabled={disabled}
-        onValueChange={pick}
+        onSlot={choose}
+        onBypass={() => choose(0)}
+        onLibrary={pick}
       />
       <Key
         aria-pressed={bypassed}
