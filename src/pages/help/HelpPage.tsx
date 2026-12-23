@@ -65,6 +65,7 @@ const SECTIONS: Record<HelpAnchor, Section> = {
         'help.presets.delete',
         'help.presets.footswitch',
       ],
+      'help.presets.program',
     ],
   },
   'files-and-snapshots': {

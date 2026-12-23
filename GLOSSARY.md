@@ -20,6 +20,10 @@ _Avoid_: official editor, the app
 A complete stored sound on the **Nano Cortex**: one **Signal Chain** with all its settings, held in one of 64 **Preset** slots and identified by a name.
 _Avoid_: patch, program, scene
 
+**Program Change**:
+The MIDI message that makes the **Nano Cortex** load a **Preset**; its number, 0 to 63, belongs to the **Preset** slot.
+_Avoid_: MIDI note, program (for the **Preset**), CC
+
 **Signal Chain**:
 The fixed order of stages inside a **Preset**: Gate → Pre FX 1 → Pre FX 2 → **Capture** → Amp → **Cab/IR** → Post FX 1 → Post FX 2 → Post FX 3.
 _Avoid_: rig, grid, chain (alone)
@@ -63,6 +67,10 @@ _Avoid_: BPM (as a name for the setting), clock
 **Metronome**:
 The click the **Nano Cortex** itself can play at the **Tempo** (firmware 2.3 and later).
 _Avoid_: click track
+
+**Pedal Setting**:
+A setting that belongs to the whole **Nano Cortex** and not to any **Preset**, such as its MIDI channel or LED brightness; a change applies at once and never makes **Unsaved Changes**.
+_Avoid_: device setting, global setting, setting (alone)
 
 ### Storage on the pedal
 

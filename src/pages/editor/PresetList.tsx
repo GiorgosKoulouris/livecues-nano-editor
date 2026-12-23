@@ -6,8 +6,9 @@ import { classNames } from '../../ui/classNames';
 import { Key } from '../../ui/Key';
 import styles from './Editor.module.css';
 import { useExperimental } from './experimental';
-import { slotNumber } from './slotNumber';
+import { programLabel, slotNumber } from './slotNumber';
 import type { RowAction } from './usePresetListActions';
+import { useProgramNumbers } from './useProgramNumbers';
 
 type PresetListProps = Pick<
   EditorState,
@@ -29,6 +30,7 @@ export function PresetList(props: PresetListProps) {
     delete: useExperimental('delete'),
   };
   const move = useExperimental('move');
+  const programNumbers = useProgramNumbers();
   const offered = ROW_ACTIONS.filter((action) => gates[action].available);
   // Nothing acts on the list before it is known which Preset is loaded.
   const busy = !loadedPreset || loadingPreset !== null;
@@ -61,11 +63,23 @@ export function PresetList(props: PresetListProps) {
   return (
     <nav className={styles.presets} aria-label={t('presets.title')}>
       {!presetNames && <p className={styles.reading}>{t('presets.reading')}</p>}
-      {move.available && presetNames && (
-        <p className={`legend ${styles.dragHint}`}>
-          {t('row.drag')}
-          {move.exp && <span> {t('key.experimental')}</span>}
-        </p>
+      {presetNames && (
+        <div className={styles.listBar}>
+          {move.available && (
+            <p className={`legend ${styles.dragHint}`}>
+              {t('row.drag')}
+              {move.exp && <span> {t('key.experimental')}</span>}
+            </p>
+          )}
+          <Key
+            className={styles.programKey}
+            aria-label={t('presets.programKeyName')}
+            aria-pressed={programNumbers.on}
+            onClick={programNumbers.toggle}
+          >
+            {t('presets.programKey')}
+          </Key>
+        </div>
       )}
       <ol>
         {presetNames?.map((name, index) => {
@@ -96,6 +110,14 @@ export function PresetList(props: PresetListProps) {
                     {' '}
                     <span aria-hidden="true">*</span>
                     <span className="visually-hidden">{t('presets.unsaved')}</span>
+                  </>
+                )}
+                {programNumbers.on && (
+                  <>
+                    {' '}
+                    <span className={classNames(styles.number, styles.program)}>
+                      {programLabel(index)}
+                    </span>
                   </>
                 )}
               </button>

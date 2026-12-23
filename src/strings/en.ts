@@ -157,6 +157,9 @@ export const en = {
   'row.swap': 'Swap with…',
   'row.delete': 'Delete',
   'row.drag': 'Drag a row to Move it',
+  'row.program': 'PC {number}',
+  'presets.programKey': 'PC',
+  'presets.programKeyName': 'PC numbers',
   'copy.title': 'Copy to slot {slot}?',
   'copy.description': 'Preset {number} “{name}” will be replaced. It can’t be restored.',
   'copy.confirm': 'Copy',
@@ -418,6 +421,8 @@ export const en = {
     'Delete: choose Delete in a row’s menu. Only the Loaded Preset can have a Snapshot taken first, and the question tells you when none can be. Any other Preset can’t be restored.',
   'help.presets.footswitch':
     'Footswitch Slots: the strip under the list shows which Preset A1, B1, A2 and B2 each load. Click one to assign another Preset. Assigning discards Unsaved Changes, so the editor asks first. If the Loaded Preset is then on no Footswitch Slot, the pedal loads the Preset you assigned.',
+  'help.presets.program':
+    'The PC key above the list shows the MIDI Program Change number that loads each slot, 0 to 63. Send a Program Change message, not a note. Some DAWs count programs from 1, so PC 0 is shown there as 1. MIDI goes in over USB-C, or over a TRS Type A cable with EXP/MIDI set to MIDI in Cortex Cloud, on the pedal’s MIDI channel. The number belongs to the slot, so a moved Preset takes the number of its new slot.',
   'help.files.title': 'Preset Files and Snapshots',
   'help.files.export':
     'Export writes the Loaded Preset to a Preset File (.nanopreset.json) on your computer.',

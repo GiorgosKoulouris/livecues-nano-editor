@@ -92,6 +92,8 @@
 
 .presets {
   overflow-y: auto;
+  /* A row reached by keyboard scrolls clear of the line above the list. */
+  scroll-padding-top: 3rem;
   border-right: 1px solid var(--line);
   background: var(--bar);
 }
@@ -491,9 +493,31 @@ button.paramKey[aria-checked='true'] {
   outline-offset: -2px;
 }
 
+/* The drag hint and the PC key, in view while the rows scroll. */
+.listBar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  background: var(--bar);
+}
+
 .dragHint {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+}
+
+.programKey {
+  margin-left: auto;
+}
+
+/* A row's Program Change number: it stays whole, and the name gives way. */
+.program {
+  flex: none;
+  margin-left: auto;
+  color: var(--legend-dim);
+  white-space: nowrap;
 }
 
 /* The Footswitch Slots, two by two, the A and B of each pair side by side. */

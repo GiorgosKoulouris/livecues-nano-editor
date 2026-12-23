@@ -434,4 +434,30 @@ test('Sizes the Preset sidebar to the window, and cuts a long name short', async
     'title',
     'Glass Clean',
   );
+
+  // With the Program Change numbers on, the name gives way and the number stays whole.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await presets(page).getByRole('button', { name: 'PC numbers' }).click();
+  const number = presets(page).getByText('PC 0', { exact: true });
+  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await number.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(number).toBeInViewport({ ratio: 1 });
+  const [numberBox, rowBox] = await Promise.all([
+    number.boundingBox(),
+    presets(page).locator('li').first().getByRole('button').first().boundingBox(),
+  ]);
+  expect(numberBox!.x + numberBox!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width);
+});
+
+test('shows Program Change numbers, under a key that stays in view', async ({ page }) => {
+  await openDemo(page);
+  const key = presets(page).getByRole('button', { name: 'PC numbers' });
+  await key.click();
+  await expect(row(page, /^01 Glass Clean PC 0$/)).toHaveAttribute('aria-current', 'true');
+  await matches(page, 'program-numbers.png');
+
+  await row(page, /^64 /).scrollIntoViewIfNeeded();
+  await expect(row(page, /^64 .* PC 63$/)).toBeInViewport();
+  await expect(key).toBeInViewport({ ratio: 1 });
+  await expectNoAxeViolations(page);
 });

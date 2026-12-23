@@ -37,6 +37,7 @@ The other groups rely on these. If one fails, stop.
 | B1 Load | Load 57, then 64 | The pedal changes Preset each time. Gain shows 1, then 8 |
 | B2 Save | Power cycle, then load each of 57–64 | Every Gain is as in the table |
 | B3 Rename | Look at the names after that power cycle | The names are as in the table, in the editor and on the pedal. Slot 56 is unchanged |
+| B4 Program Change | From a MIDI controller or DAW, on the pedal's MIDI channel, send PC 0, then 1, then 63 (a DAW that counts from 1: 1, 2, 64) | The pedal loads the Presets in slots 01, 02 and 64, and the editor follows. Choose Discard if asked on the pedal; save nothing |
 
 Save the log.
 

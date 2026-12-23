@@ -4,6 +4,12 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
+### Added
+
+- A “PC” key above the Preset list shows the MIDI Program Change number that loads each slot, 0 to 63. The browser remembers the choice, and Help explains how to use the numbers.
+
 ### Changed
 
 - Copy, Move, Swap, Delete, Footswitch Slot assignment, Preset File import and Snapshot restore are no longer Experimental Actions: they were tested on a Nano Cortex with firmware 2.3.0 and are always available. With none left, the “Experimental actions” switch and the texts about it are gone.

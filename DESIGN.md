@@ -262,7 +262,7 @@ Centred on Chassis with a 1px Edge, 28rem wide (56rem when wide), 1.5rem padding
 
 ### Navigation
 
-The top bar holds the lockup, the Tuner and Tempo keys, state chips, Help and a menu. Links are underlined Legend; the lockup that leads home from the editor and Help is not underlined. Preset rows are full-width: mono slot number, then name; the current row has Active Wash and a 3px Signal left line.
+The top bar holds the lockup, the Tuner and Tempo keys, state chips, Help and a menu. Links are underlined Legend; the lockup that leads home from the editor and Help is not underlined. Above the Preset list, a line on Bar holds the drag hint and, at its right, the PC key (a normal Key, pressed while on); it stays in view while the rows scroll. Preset rows are full-width: mono slot number, then name; the current row has Active Wash and a 3px Signal left line. While the PC key is on, each row ends, before its menu key, with its Program Change number (`PC 0` to `PC 63`) in the mono Readout style, Legend Dim, right-aligned; the number stays whole and the name gives way.
 
 ### Signal Chain
 
