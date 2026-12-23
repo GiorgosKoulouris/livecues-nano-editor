@@ -69,7 +69,7 @@ export function PresetKeys({ session, guard }: PresetKeysProps) {
       {importing.available && (
         <>
           <Key
-            className={styles.wideKey}
+            className={importing.exp ? styles.wideKey : undefined}
             exp={importing.exp}
             disabled={disabled}
             onClick={() => picker.current?.click()}

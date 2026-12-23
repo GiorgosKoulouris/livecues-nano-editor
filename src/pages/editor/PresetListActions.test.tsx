@@ -13,8 +13,7 @@ const names = DEMO_DATA.presets.map((preset) => preset.name);
 beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()));
 afterEach(() => vi.unstubAllGlobals());
 
-async function connected(experimental = true) {
-  if (experimental) localStorage.setItem('nanoeditor.experimentalActions', 'on');
+async function connected() {
   const editor = await open('Amp');
   const { session, user, writes } = editor;
   const state = session.store.getState;
@@ -26,7 +25,7 @@ async function connected(experimental = true) {
   const choose = async (number: number, item: string) => {
     const slot = String(number).padStart(2, '0');
     await user.click(screen.getByRole('button', { name: `Actions for slot ${slot}` }));
-    await user.click(await screen.findByRole('menuitem', { name: `${item} EXP` }));
+    await user.click(await screen.findByRole('menuitem', { name: item }));
   };
   const drag = (from: number, to: number) => {
     fireEvent.dragStart(row(from));
@@ -44,14 +43,13 @@ async function connected(experimental = true) {
 }
 
 describe('Preset list actions', () => {
-  it('are out of reach while Experimental Actions are off', async () => {
-    const { row, drag, sentTypes } = await connected(false);
-    expect(screen.queryByRole('button', { name: /^Actions for slot/ })).toBeNull();
-    expect(screen.queryByText('Drag a row to Move it')).toBeNull();
-    expect(row(1).closest('li')).not.toHaveAttribute('draggable');
-    drag(1, 3);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(sentTypes()).toEqual([]);
+  it('are offered in each row, with a hint to drag it', async () => {
+    const { user, row } = await connected();
+    expect(screen.getByText('Drag a row to Move it')).toBeInTheDocument();
+    expect(row(1).closest('li')).toHaveAttribute('draggable');
+    await user.click(screen.getByRole('button', { name: 'Actions for slot 03' }));
+    const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+    expect(items).toEqual(['Copy current sound here', 'Swap with…', 'Delete']);
   });
 
   it('Copies the live sound over another slot and loads it, without a Snapshot', async () => {
@@ -64,7 +62,7 @@ describe('Preset list actions', () => {
     );
     const field = within(dialog).getByRole('textbox', { name: 'Preset name' });
     await user.type(field, names[0]!);
-    await user.click(within(dialog).getByRole('button', { name: 'Copy EXP' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent('already has this name');
     await user.clear(field);
     await user.type(field, 'Fresh Copy{Enter}');
@@ -115,7 +113,7 @@ describe('Preset list actions', () => {
       const dialog = await screen.findByRole('dialog', { name: new RegExp(`^Swap Preset ${a} `) });
       await user.click(within(dialog).getByRole('combobox', { name: 'Swap with' }));
       await user.click(await screen.findByRole('option', { name: `0${b} ${names[b - 1]}` }));
-      await user.click(within(dialog).getByRole('button', { name: 'Swap EXP' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Swap' }));
       await idle();
       const expected = names.slice(0, 4);
       [expected[a - 1], expected[b - 1]] = [names[b - 1]!, names[a - 1]!];
@@ -131,7 +129,7 @@ describe('Preset list actions', () => {
       name: `Delete Preset 3 “${names[2]}”?`,
     });
     expect(dialog).toHaveAccessibleDescription('It can’t be restored.');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete EXP' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     await idle();
     expect(listed()).toEqual([names[0], names[1], '', names[3]]);
     expect(await listSnapshots(state().serial!)).toEqual([]);
@@ -161,7 +159,7 @@ describe('Preset list actions', () => {
     await choose(1, 'Delete');
     const dialog = await screen.findByRole('dialog', { name: /^Delete Preset 1 / });
     expect(dialog).toHaveAccessibleDescription('A Snapshot of it is taken first.');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete EXP' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     const guard = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     await user.click(within(guard).getByRole('button', { name: 'Discard' }));
     await idle();

@@ -66,7 +66,7 @@ export const en = {
   'landing.backup': 'Back up your presets in Cortex Cloud first.',
   'landing.help': 'Help',
   'landing.experimental':
-    'Some actions, such as moving or deleting a Preset, are in beta, still under development. They stay off until you turn them on.',
+    'Some actions are in beta, still under development. They stay off until you turn them on.',
   'landing.experimental.help': 'About Experimental Actions',
   'landing.privacy': 'Your data is not collected: no analytics, no cookies.',
   'landing.credits.before': 'The Bluetooth protocol comes from community work by ',
@@ -277,7 +277,7 @@ export const en = {
   'import.close': 'Close',
   'mic.title': 'Change Cab Slot {slot}?',
   'mic.description':
-    'These settings use “{cab}” with {mic}, position {position}. Loading it so changes that Cab Slot for every Preset that uses it.',
+    'These settings use “{cab}” with {mic}, position {position}. Loading it so changes that Cab Slot at once, even if you don’t Save. Other Presets that use the slot may keep the mic and position they had.',
   'mic.load': 'Load',
   'mic.keep': 'Keep',
   'rename.title': 'Rename Preset',
@@ -380,7 +380,7 @@ export const en = {
     'Capture: choose one of the 25 Capture Slots or bypass the Capture, and set Capture Volume.',
   'help.chain.amp': 'Amp: Gain, Bass, Mid, Treble and Level.',
   'help.chain.cab':
-    'Cab/IR: choose one of the 5 Cab Slots or bypass the Cab/IR, and set Level, High Pass and Low Pass. A factory cab also has Mic and Position; changing either loads the cab into its Cab Slot again, which changes that slot for every Preset that uses it, without asking first.',
+    'Cab/IR: choose one of the 5 Cab Slots or bypass the Cab/IR, and set Level, High Pass and Low Pass. A factory cab also has Mic and Position; changing either loads the cab into its Cab Slot again, which changes that slot at once, without asking first. Other Presets that use the slot may keep the mic and position they had.',
   'help.chain.fx':
     'FX Blocks (Pre FX 1–2, Post FX 1–3): on or off, a Model, and that Model’s settings. Each FX Block offers only the Categories it allows.',
   'help.chain.off':
@@ -408,8 +408,6 @@ export const en = {
   'help.presets.rename': 'Rename gives the Loaded Preset a new name.',
   'help.presets.name':
     'A Preset name needs at least 4 characters, must differ from every other Preset’s, and may take at most 64 bytes (some characters take several).',
-  'help.presets.experimental':
-    'The following are Experimental Actions: turn them on in the menu first.',
   'help.presets.copy':
     'Copy: open the target row’s menu, choose “Copy current sound here” and name the Copy. It stores the live sound, Unsaved Changes included, over that Preset, which can’t be restored. The Copy is then loaded, and the original slot keeps its stored settings.',
   'help.presets.move':
@@ -419,14 +417,14 @@ export const en = {
   'help.presets.delete':
     'Delete: choose Delete in a row’s menu. Only the Loaded Preset can have a Snapshot taken first, and the question tells you when none can be. Any other Preset can’t be restored.',
   'help.presets.footswitch':
-    'Footswitch Slots: the strip under the list shows which Preset A1, B1, A2 and B2 each load. Click one to assign another Preset. Assigning discards Unsaved Changes, so the editor asks first.',
+    'Footswitch Slots: the strip under the list shows which Preset A1, B1, A2 and B2 each load. Click one to assign another Preset. Assigning discards Unsaved Changes, so the editor asks first. If the Loaded Preset is then on no Footswitch Slot, the pedal loads the Preset you assigned.',
   'help.files.title': 'Preset Files and Snapshots',
   'help.files.export':
     'Export writes the Loaded Preset to a Preset File (.nanopreset.json) on your computer.',
   'help.files.offBlocks':
     'If an FX Block is off, Export asks whether to switch it on briefly to read it. You may hear it, and the Preset then has Unsaved Changes. If you say no, the file holds only that FX Block’s Model and off state.',
   'help.files.import':
-    'Import, an Experimental Action, applies a Preset File to the Loaded Preset as Unsaved Changes. Listen, then Save if you want to keep it. If a factory cab’s mic or position differs, it asks whether to load the Cab Slot again; that changes the slot at once, for every Preset that uses it, even if you don’t Save.',
+    'Import applies a Preset File to the Loaded Preset as Unsaved Changes. Listen, then Save if you want to keep it. If a factory cab’s mic or position differs, it asks whether to load the Cab Slot again; that changes the slot at once, even if you don’t Save. Other Presets that use the slot may keep the mic and position they had.',
   'help.files.warnings':
     'Import warns you where your pedal differs from the file, for example when a Capture Slot or Cab Slot holds something else. It reads only NanoEditor’s own Preset Files.',
   'help.files.snapshots':
@@ -434,7 +432,7 @@ export const en = {
   'help.files.none':
     'No Snapshot can be taken if the editor has not read what the Preset’s slot holds, for example because the Preset already had Unsaved Changes when you connected. The editor then says so before a Save or Delete. FX Blocks that were off are recorded as Model and off state only. If some settings could not be read, the question names them, and the Snapshots list and a restore say what the Snapshot lacks; load the Preset again to have them read again.',
   'help.files.restore':
-    'Restore, an Experimental Action, loads a Snapshot into the Loaded Preset as Unsaved Changes. It saves no Preset by itself, and asks about a factory cab’s mic as Import does.',
+    'Restore loads a Snapshot into the Loaded Preset as Unsaved Changes. It saves no Preset by itself, and asks about a factory cab’s mic as Import does.',
   'help.tuner.title': 'Tuner and Tempo',
   'help.tuner.tuner':
     'Press Tuner to see the note and a needle of ±50 cents. You can set the reference A4 from 400 to 480 Hz and mute the output. Esc or the Tuner key closes it. The editor also follows the Tuner switched on or off with a footswitch.',
@@ -457,9 +455,9 @@ export const en = {
   'help.experimental.move': 'Move',
   'help.experimental.swap': 'Swap',
   'help.experimental.delete': 'Delete',
-  'help.experimental.footswitch': 'Footswitch Slot assignment',
-  'help.experimental.import': 'Preset File import',
-  'help.experimental.restore': 'Snapshot restore',
+  'help.experimental.footswitchAssignment': 'Footswitch Slot assignment',
+  'help.experimental.presetFileImport': 'Preset File import',
+  'help.experimental.snapshotRestore': 'Snapshot restore',
   'help.trouble.title': 'Troubleshooting',
   'help.trouble.connect':
     'The pedal is not in the list or will not connect: close Cortex Cloud, and any other tab or device connected to the pedal, then press Connect again. If it still fails, switch the pedal off and on.',

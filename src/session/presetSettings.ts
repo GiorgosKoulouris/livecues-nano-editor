@@ -121,7 +121,7 @@ export type ApplyWarning =
   | { kind: 'micUnset'; mic: string; position: number };
 
 export type ApplyOptions = {
-  /** Setting a mic or position changes the Cab Slot for every Preset that uses it. */
+  /** Setting a mic or position changes the Cab Slot at once, saved or not. */
   confirmMic: (change: MicChange) => Promise<boolean>;
 };
 

@@ -15,12 +15,11 @@ An unofficial editor for the Neural DSP Nano Cortex. It runs in your browser and
 - See all 64 Presets and the whole Signal Chain at once.
 - Edit the Gate, Capture, Amp, Cab/IR and FX Blocks as you play, with each stage laid out as a faceplate of knobs.
 - Pick an FX Model from a grid arranged by Role, and audition Capture and Cab Slots in a dialog before you keep one.
-- Save and rename Presets, and export them to Preset Files.
-- Get a Snapshot of the stored Preset before a Save, kept in your browser.
+- Save, rename, copy, move, swap and delete Presets, and choose which ones the footswitches load.
+- Export a Preset to a Preset File, and import it again.
+- Get a Snapshot of the stored Preset before a Save, kept in your browser, and restore it.
 - Use the Tuner, Tempo and, on firmware 2.3 and later, the Metronome.
 - Install it as an app and use it with no network.
-
-Some actions, such as importing, moving or deleting a Preset, are Experimental Actions: still in beta and off until you turn them on.
 
 ## What you need
 
@@ -72,7 +71,7 @@ A build writes a service worker (`config/pwa.ts`, `config/serviceWorker.js`) tha
 
 ### Deploy
 
-Pushing a `v*` tag builds the site and deploys it to GitHub Pages, with the tag as the version in the footer. Branch pushes deploy nothing.
+Pushing a `v*` tag builds the site and deploys it to GitHub Pages, with the tag as the version in the footer, then creates the GitHub release from that version's `CHANGELOG.md` section (the README badge reads it). Branch pushes deploy nothing.
 
 Set up the repository once, under Settings:
 

@@ -1,5 +1,5 @@
 /**
- * The Footswitch Slots under the Preset list, and the Experimental Action that
+ * The Footswitch Slots under the Preset list, and the action that
  * assigns a Preset to one (spec §4, §8).
  */
 import { useId, useState } from 'react';

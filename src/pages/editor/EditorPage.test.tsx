@@ -22,7 +22,7 @@ function open(options: DemoOptions & { demo?: boolean; supported?: boolean } = {
 async function connected(options?: Parameters<typeof open>[0]) {
   const editor = open(options);
   await editor.user.click(screen.getByRole('button', { name: 'Connect' }));
-  await screen.findByRole('button', { name: /01 Glass Clean/ });
+  await screen.findByRole('button', { name: /^01 Glass Clean/ });
   // The Signal Chain follows the dump of the Loaded Preset.
   await screen.findByRole('button', { name: /^Amp/ });
   return editor;
@@ -137,8 +137,8 @@ describe('connected editor', () => {
     expect(screen.getByText('Connected · fw 2.3.0')).toBeInTheDocument();
     expect(screen.getByText('Demo')).toBeInTheDocument();
     const rows = within(screen.getByRole('navigation', { name: 'Presets' }));
-    expect(rows.getAllByRole('button')).toHaveLength(64);
-    expect(row(/01 Glass Clean/)).toHaveAttribute('aria-current', 'true');
+    expect(rows.getAllByRole('listitem')).toHaveLength(64);
+    expect(row(/^01 Glass Clean/)).toHaveAttribute('aria-current', 'true');
     const [help] = screen.getAllByRole('link', { name: 'Help' });
     expect(help).toHaveAttribute('href', '/help/#signal-chain');
   });
@@ -168,16 +168,16 @@ describe('connected editor', () => {
 
   it('loads a Preset on a click', async () => {
     const { user } = await connected();
-    await user.click(row(/02 Edge of Breakup/));
+    await user.click(row(/^02 Edge of Breakup/));
     await vi.waitFor(() =>
-      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+      expect(row(/^02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
     );
   });
 
   it('takes a click on the old row while another Preset is still loading', async () => {
     const { user, session } = await connected();
-    await user.click(row(/02 Edge of Breakup/));
-    await user.click(row(/01 Glass Clean/));
+    await user.click(row(/^02 Edge of Breakup/));
+    await user.click(row(/^01 Glass Clean/));
     await vi.waitFor(() => expect(session.store.getState().loadingPreset).toBeNull(), {
       timeout: 3000,
     });
@@ -202,11 +202,11 @@ describe('connected editor', () => {
 describe('Unsaved Changes guard', () => {
   it('agrees with the marker in the Preset list as soon as a control is moved', async () => {
     await connected();
-    const next = row(/02 Edge of Breakup/);
-    expect(row(/01 Glass Clean/)).not.toHaveTextContent('Unsaved Changes');
+    const next = row(/^02 Edge of Breakup/);
+    expect(row(/^01 Glass Clean/)).not.toHaveTextContent('Unsaved Changes');
     // Nothing can arrive from the pedal between these.
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Gain' }), { key: 'ArrowUp' });
-    expect(row(/01 Glass Clean/)).toHaveTextContent('Unsaved Changes');
+    expect(row(/^01 Glass Clean/)).toHaveTextContent('Unsaved Changes');
     fireEvent.click(next);
     expect(screen.getByRole('dialog', { name: 'Unsaved Changes' })).toBeInTheDocument();
   });
@@ -214,8 +214,8 @@ describe('Unsaved Changes guard', () => {
   it('asks before loading another Preset, and Cancel keeps the changes', async () => {
     const { user, session } = await connected();
     edit(session);
-    expect(await unsaved()).toBe(row(/01 Glass Clean/));
-    await user.click(row(/02 Edge of Breakup/));
+    expect(await unsaved()).toBe(row(/^01 Glass Clean/));
+    await user.click(row(/^02 Edge of Breakup/));
     const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
     await user.click(dialog.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -226,10 +226,10 @@ describe('Unsaved Changes guard', () => {
     const { user, session } = await connected();
     edit(session);
     await unsaved();
-    await user.click(row(/02 Edge of Breakup/));
+    await user.click(row(/^02 Edge of Breakup/));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
     await vi.waitFor(() =>
-      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+      expect(row(/^02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
     );
     expect(screen.queryByText(/discarded on the pedal/)).not.toBeInTheDocument();
   });
@@ -238,7 +238,7 @@ describe('Unsaved Changes guard', () => {
     const { user, session, pedal } = await connected();
     edit(session);
     await unsaved();
-    await user.click(row(/03 Brit Crunch/));
+    await user.click(row(/^03 Brit Crunch/));
     act(() => pedal.pressFootswitch('b1'));
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -250,18 +250,18 @@ describe('Save', () => {
     edit(session);
     await unsaved();
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await vi.waitFor(() => expect(row(/01 Glass Clean/)).not.toHaveTextContent('Unsaved'));
+    await vi.waitFor(() => expect(row(/^01 Glass Clean/)).not.toHaveTextContent('Unsaved'));
   });
 
   it('from the guard Saves the changes, then loads the other Preset', async () => {
     const { user, session } = await connected();
     edit(session);
     await unsaved();
-    await user.click(row(/02 Edge of Breakup/));
+    await user.click(row(/^02 Edge of Breakup/));
     const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
     await user.click(dialog.getByRole('button', { name: 'Save' }));
     await vi.waitFor(() =>
-      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+      expect(row(/^02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
     );
     expect(session.log.export()).toContain('SavePresetResponse');
   });
@@ -271,13 +271,13 @@ describe('Save', () => {
     session.beforeOverwrite = () => Promise.reject(new Error('no room'));
     edit(session);
     await unsaved();
-    await user.click(row(/02 Edge of Breakup/));
+    await user.click(row(/^02 Edge of Breakup/));
     const dialog = within(screen.getByRole('dialog', { name: 'Unsaved Changes' }));
     await user.click(dialog.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText(/Save failed/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(session.store.getState().loadedPreset?.index).toBe(0);
-    expect(row(/01 Glass Clean/)).toHaveTextContent('Unsaved Changes');
+    expect(row(/^01 Glass Clean/)).toHaveTextContent('Unsaved Changes');
   });
 });
 
@@ -311,7 +311,7 @@ describe('Rename', () => {
   it('sends the trimmed name, updates the list and closes', async () => {
     const { submit } = await renaming();
     await submit('  Fresh Name  ');
-    await vi.waitFor(() => expect(row(/01 Fresh Name/)).toBeInTheDocument());
+    await vi.waitFor(() => expect(row(/^01 Fresh Name/)).toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -330,7 +330,7 @@ describe('Preset changes on the pedal', () => {
     act(() => pedal.pressFootswitch('b1'));
     expect(await screen.findByText('Unsaved changes discarded on the pedal')).toBeInTheDocument();
     await vi.waitFor(() =>
-      expect(row(/02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
+      expect(row(/^02 Edge of Breakup/)).toHaveAttribute('aria-current', 'true'),
     );
     expect(session.log.export()).toContain('unsavedDiscarded');
   });

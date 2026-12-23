@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { withExperimental } from '../editor/experimental.fixtures';
 import { HelpPage } from './HelpPage';
 
 /** Spec §11, in order. The editor and others link to these, so they do not change. */
@@ -10,7 +11,6 @@ const ANCHORS = [
   'presets',
   'files-and-snapshots',
   'tuner-and-tempo',
-  'experimental',
   'troubleshooting',
   'credits',
 ];
@@ -40,12 +40,9 @@ describe('help page', () => {
     expect(home).not.toHaveAttribute('target');
   });
 
-  it('says Experimental Actions are in beta, with the risk and the backup advice', () => {
+  it('leaves out Experimental Actions while there are none', () => {
     const { container } = render(<HelpPage />);
-    const section = container.querySelector('#experimental');
-    expect(section).toHaveTextContent(/in beta, still under development/);
-    expect(section).toHaveTextContent(/change or lose Presets/);
-    expect(section).toHaveTextContent(/Back up your Presets in Cortex Cloud first/);
+    expect(container).not.toHaveTextContent(/experimental/i);
   });
 
   it('credits the community sources, their MIT licences and the OFL of IBM Plex', () => {
@@ -61,5 +58,29 @@ describe('help page', () => {
       .map((link) => link.getAttribute('href'));
     expect(hrefs).toContain('/THIRD_PARTY_NOTICES.md');
     expect(hrefs).toContain('/fonts/OFL.txt');
+  });
+});
+
+describe('help page while actions are experimental', () => {
+  withExperimental('swap', 'snapshotRestore');
+
+  it('has their section before Troubleshooting, and lists them', () => {
+    const { container } = render(<HelpPage />);
+    const section = container.querySelector<HTMLElement>('#experimental')!;
+    expect(section.nextElementSibling).toHaveAttribute('id', 'troubleshooting');
+    expect(screen.getByRole('link', { name: 'Experimental Actions' })).toHaveAttribute(
+      'href',
+      '#experimental',
+    );
+    const items = within(section).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual(['Swap', 'Snapshot restore']);
+  });
+
+  it('says they are in beta, with the risk and the backup advice', () => {
+    const { container } = render(<HelpPage />);
+    const section = container.querySelector('#experimental');
+    expect(section).toHaveTextContent(/in beta, still under development/);
+    expect(section).toHaveTextContent(/change or lose Presets/);
+    expect(section).toHaveTextContent(/Back up your Presets in Cortex Cloud first/);
   });
 });

@@ -75,21 +75,8 @@ describe('import', () => {
       new File([text], 'x.nanopreset.json', { type: 'application/json' }),
     );
 
-  async function turnOn() {
-    localStorage.setItem('nanoeditor.experimentalActions', 'on');
-    window.dispatchEvent(new StorageEvent('storage'));
-    return screen.findByRole('button', { name: 'Import EXP' });
-  }
-
-  it('is offered only with Experimental Actions on', async () => {
-    await connected();
-    expect(screen.queryByRole('button', { name: /^Import/ })).not.toBeInTheDocument();
-    expect(await turnOn()).toBeEnabled();
-  });
-
   it('says what is wrong with a file it cannot take', async () => {
     const { user, sent } = await connected();
-    await turnOn();
     await choose(user, '{"format":"nano-cortex-preset","version":1}');
     const dialog = await screen.findByRole('dialog', { name: 'Import failed' });
     expect(dialog).toHaveTextContent('another editor');
@@ -98,7 +85,6 @@ describe('import', () => {
 
   it('warns of a Capture and a Cab/IR that differ from the file, naming both', async () => {
     const { user, file } = await exportFile('No');
-    await turnOn();
     const { settings } = file;
     await choose(
       user,
@@ -123,7 +109,6 @@ describe('import', () => {
 
   it('passes the Unsaved Changes guard first', async () => {
     const { user, file, session, sent } = await exportFile('No');
-    await turnOn();
     session.perform({ type: 'setAmpKnob', knob: 'gain', raw: 3 });
     await waitFor(() => expect(sent()).toHaveLength(1), LONG);
     await choose(

@@ -8,6 +8,7 @@ import {
   useExperimentalChoice,
   type GatedAction,
 } from './experimental';
+import { withExperimental } from './experimental.fixtures';
 
 beforeEach(() => localStorage.clear());
 
@@ -27,22 +28,16 @@ function Offer({ action }: { action: GatedAction }) {
 
 const actionKey = () => screen.queryByRole('button', { name: /^Act/ });
 
+it('has no action that is not verified on a pedal', () => {
+  expect([...experimental]).toEqual([]);
+});
+
 describe('useExperimental', () => {
-  it('lists the actions of spec §8', () => {
-    expect([...experimental]).toEqual([
-      'copy',
-      'move',
-      'swap',
-      'delete',
-      'footswitchAssignment',
-      'presetFileImport',
-      'snapshotRestore',
-    ]);
-  });
+  withExperimental('swap', 'snapshotRestore');
 
   it('hides an experimental action while off, and marks it EXP while on', async () => {
     const user = userEvent.setup();
-    render(<Offer action="copy" />);
+    render(<Offer action="swap" />);
     expect(actionKey()).not.toBeInTheDocument();
     // Nor by keyboard: the switch is the only stop.
     await user.tab();
@@ -56,7 +51,7 @@ describe('useExperimental', () => {
   });
 
   it('follows the switch flipped in another tab', () => {
-    render(<Offer action="delete" />);
+    render(<Offer action="snapshotRestore" />);
     act(() => {
       localStorage.setItem('nanoeditor.experimentalActions', 'on');
       window.dispatchEvent(new StorageEvent('storage'));
@@ -65,13 +60,8 @@ describe('useExperimental', () => {
   });
 
   it('treats an action that left the registry as ordinary', () => {
-    const registry = experimental as Set<GatedAction>;
-    registry.delete('copy');
-    try {
-      render(<Offer action="copy" />);
-      expect(actionKey()).toHaveAccessibleName('Act');
-    } finally {
-      registry.add('copy');
-    }
+    (experimental as Set<GatedAction>).delete('swap');
+    render(<Offer action="swap" />);
+    expect(actionKey()).toHaveAccessibleName('Act');
   });
 });

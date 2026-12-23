@@ -83,7 +83,7 @@ test('loads all three pages offline after the first visit', async ({ page, conte
   await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
   // The Demo Device's data is there too.
   await page.goto(`${site.url}editor/?demo`);
-  await expect(presets(page).getByRole('button')).toHaveCount(64);
+  await expect(presets(page).getByRole('listitem')).toHaveCount(64);
   const notices = await page.evaluate(
     async (url) => (await fetch(url)).status,
     `${site.url}THIRD_PARTY_NOTICES.md`,

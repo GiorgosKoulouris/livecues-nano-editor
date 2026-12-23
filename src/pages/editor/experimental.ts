@@ -13,16 +13,12 @@ export type GatedAction =
   | 'presetFileImport'
   | 'snapshotRestore';
 
-/** Remove an entry once its write is verified on a pedal: the action is then ordinary. */
-export const experimental: ReadonlySet<GatedAction> = new Set<GatedAction>([
-  'copy',
-  'move',
-  'swap',
-  'delete',
-  'footswitchAssignment',
-  'presetFileImport',
-  'snapshotRestore',
-]);
+/**
+ * Empty now: every write is verified on a pedal (docs/verification/). Add an action
+ * whose write is not yet, and remove it once it is. While this is empty, the switch and
+ * all that is said of Experimental Actions are left out.
+ */
+export const experimental: ReadonlySet<GatedAction> = new Set<GatedAction>();
 
 const STORAGE_KEY = 'nanoeditor.experimentalActions';
 

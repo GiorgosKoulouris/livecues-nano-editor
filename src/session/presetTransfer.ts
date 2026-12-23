@@ -18,7 +18,7 @@ import type { StoredPart } from './baseline.ts';
 export type Question =
   /** Switching an FX Block that is off on, to read it, changes the Preset until it is off again. */
   | { kind: 'readOffBlocks'; count: number }
-  /** Setting a mic or position changes the Cab Slot for every Preset that uses it. */
+  /** Setting a mic or position changes the Cab Slot at once, saved or not. */
   | { kind: 'loadMic'; change: MicChange };
 
 type ReadOffBlocks = Extract<Question, { kind: 'readOffBlocks' }>;

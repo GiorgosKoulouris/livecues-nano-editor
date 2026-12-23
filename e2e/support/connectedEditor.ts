@@ -18,7 +18,7 @@ export const fakeIn = (page: Page) =>
 /** Clicks Connect, which leads through the real transport, and waits for the Preset names. */
 export async function connect(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Connect' }).click();
-  await expect(presets(page).getByRole('button')).toHaveCount(64);
+  await expect(presets(page).getByRole('listitem')).toHaveCount(64);
 }
 
 /** The fake and the Demo Device behind it as one script; written nowhere. */

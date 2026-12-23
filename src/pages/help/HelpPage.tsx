@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { t, type StringKey } from '../../strings';
+import { experimental } from '../editor/experimental';
 import { HomeLink } from '../HomeLink';
 import { UpdateNotice } from '../UpdateNotice';
 import { Version } from '../Version';
@@ -57,7 +58,6 @@ const SECTIONS: Record<HelpAnchor, Section> = {
       'help.presets.list',
       'help.presets.unsaved',
       ['help.presets.save', 'help.presets.rename', 'help.presets.name'],
-      'help.presets.experimental',
       [
         'help.presets.copy',
         'help.presets.move',
@@ -92,20 +92,7 @@ const SECTIONS: Record<HelpAnchor, Section> = {
   },
   experimental: {
     title: 'help.experimental.title',
-    blocks: [
-      'help.experimental.what',
-      'help.experimental.backup',
-      'help.experimental.on',
-      [
-        'help.experimental.copy',
-        'help.experimental.move',
-        'help.experimental.swap',
-        'help.experimental.delete',
-        'help.experimental.footswitch',
-        'help.experimental.import',
-        'help.experimental.restore',
-      ],
-    ],
+    blocks: ['help.experimental.what', 'help.experimental.backup', 'help.experimental.on'],
   },
   troubleshooting: {
     title: 'help.trouble.title',
@@ -124,6 +111,17 @@ const SECTIONS: Record<HelpAnchor, Section> = {
 };
 
 const siteUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+
+/** What the page shows: the Experimental Actions section only while there are any. */
+function shownSections(): { anchor: HelpAnchor; title: StringKey; blocks: readonly Block[] }[] {
+  const actions = [...experimental].map((action): StringKey => `help.experimental.${action}`);
+  return HELP_ANCHORS.filter((anchor) => anchor !== 'experimental' || actions.length > 0).map(
+    (anchor) => {
+      const { title, blocks } = SECTIONS[anchor];
+      return { anchor, title, blocks: anchor === 'experimental' ? [...blocks, actions] : blocks };
+    },
+  );
+}
 
 const SOURCES = [
   {
@@ -175,6 +173,7 @@ export function HelpPage() {
     document.getElementById(location.hash.slice(1))?.scrollIntoView?.();
   }, []);
 
+  const sections = shownSections();
   return (
     <div className={styles.help}>
       <title>{t('help.title')}</title>
@@ -185,18 +184,18 @@ export function HelpPage() {
       </header>
       <nav aria-label={t('help.index')}>
         <ol>
-          {HELP_ANCHORS.map((anchor) => (
+          {sections.map(({ anchor, title }) => (
             <li key={anchor}>
-              <a href={`#${anchor}`}>{t(SECTIONS[anchor].title)}</a>
+              <a href={`#${anchor}`}>{t(title)}</a>
             </li>
           ))}
         </ol>
       </nav>
       <main>
-        {HELP_ANCHORS.map((anchor) => (
+        {sections.map(({ anchor, title, blocks }) => (
           <section key={anchor} id={anchor} aria-labelledby={`${anchor}-title`}>
-            <h2 id={`${anchor}-title`}>{t(SECTIONS[anchor].title)}</h2>
-            {SECTIONS[anchor].blocks.map((block) =>
+            <h2 id={`${anchor}-title`}>{t(title)}</h2>
+            {blocks.map((block) =>
               typeof block === 'string' ? (
                 <p key={block}>{t(block)}</p>
               ) : (

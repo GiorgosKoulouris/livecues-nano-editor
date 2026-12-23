@@ -15,7 +15,7 @@ Setup and commands are in the [README](README.md#development).
 
 ## Safety on the pedal
 
-- A write not yet verified on a real pedal ships as an Experimental Action, off by default.
+- A write not yet verified on the maintainer's pedal ships as an Experimental Action, off by default. [docs/verification/](docs/verification/README.md) says how one is verified; a report from your own pedal helps as supporting evidence.
 - Never read the parameters of an FX Block that is off: doing so has crashed the pedal.
 
 ## Vulnerabilities

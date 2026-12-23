@@ -10,8 +10,7 @@ import { open } from './testing.fixtures';
 const LONG = { timeout: 8000 };
 const names = DEMO_DATA.presets.map((preset) => preset.name);
 
-async function connected(experimental = true) {
-  if (experimental) localStorage.setItem('nanoeditor.experimentalActions', 'on');
+async function connected() {
   const editor = await open('Amp');
   const { session, user, writes } = editor;
   const state = session.store.getState;
@@ -27,7 +26,7 @@ async function connected(experimental = true) {
     await user.click(within(dialog).getByRole('combobox', { name: 'Preset' }));
     const option = `${String(number).padStart(2, '0')} ${names[number - 1]}`;
     await user.click(await screen.findByRole('option', { name: option }));
-    await user.click(within(dialog).getByRole('button', { name: 'Assign EXP' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
   };
   const edit = async () => {
     session.perform({ type: 'setAmpKnob', knob: 'gain', raw: 3 });
@@ -41,16 +40,16 @@ const held = (slot: string, number: number) =>
   `${slot} ${String(number).padStart(2, '0')} ${names[number - 1]}`;
 
 describe('the Footswitch strip', () => {
-  it('shows what each Footswitch Slot holds, with no keys while experimental is off', async () => {
-    const { strip, slots } = await connected(false);
+  it('shows what each Footswitch Slot holds, on a key each', async () => {
+    const { strip, slots } = await connected();
     expect(slots()).toEqual([held('A1', 1), held('B1', 2), held('A2', 3), held('B2', 4)]);
-    expect(strip().queryByRole('button')).toBeNull();
+    expect(strip().getAllByRole('button')).toHaveLength(4);
   }, 20_000);
 
   it('assigns Preset 5 to B2, sending only that slot, and updates', async () => {
     const { slots, assign, assignments } = await connected();
     await assign('B2', 5);
-    await waitFor(() => expect(slots()[3]).toBe(`${held('B2', 5)} EXP`), LONG);
+    await waitFor(() => expect(slots()[3]).toBe(held('B2', 5)), LONG);
     expect(assignments().map(toHex)).toEqual([toHex(assignFootswitch('b2', 4))]);
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 20_000);
@@ -68,7 +67,7 @@ describe('the Footswitch strip', () => {
     await assign('B2', 5);
     const again = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     await user.click(within(again).getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect(slots()[3]).toBe(`${held('B2', 5)} EXP`), LONG);
+    await waitFor(() => expect(slots()[3]).toBe(held('B2', 5)), LONG);
     await waitFor(() => expect(state().loadedPreset!.amp.gain).toBe(gain), LONG);
     expect(state().unsavedChanges).toBe(false);
   }, 20_000);

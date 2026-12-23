@@ -6,6 +6,7 @@ import { MessageType as T } from '../../codec/messageTypes';
 import { DEMO_DATA } from '../../demo/data';
 import { DemoDevice } from '../../demo/device';
 import { parsePresetFile } from '../../session';
+import { withExperimental } from './experimental.fixtures';
 import { open } from './testing.fixtures';
 
 const LONG = { timeout: 5000 };
@@ -35,10 +36,21 @@ async function connected() {
   return { ...editor, state, save, edit, saved, openList };
 }
 
-const experimentalOn = () => {
-  localStorage.setItem('nanoeditor.experimentalActions', 'on');
-  window.dispatchEvent(new StorageEvent('storage'));
-};
+describe('Snapshots while restoring is experimental', () => {
+  withExperimental('snapshotRestore');
+
+  it('lists them for export only, until Experimental Actions are on', async () => {
+    localStorage.removeItem('nanoeditor.experimentalActions');
+    const { save, edit, saved, openList } = await connected();
+    await edit(200);
+    await save();
+    await saved();
+    const dialog = await openList();
+    expect(await within(dialog).findByRole('button', { name: 'Export' })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(/turn on Experimental actions in the menu/);
+  });
+});
 
 describe('Snapshots', () => {
   it('lists one for each Save, with name, slot and time, and exports it', async () => {
@@ -60,7 +72,7 @@ describe('Snapshots', () => {
     expect(oldest).toHaveTextContent('Glass Clean');
     expect(oldest).toHaveTextContent('Slot 01');
     expect(oldest.querySelector('time')).toHaveTextContent(String(new Date().getFullYear()));
-    expect(within(dialog).queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument();
+    expect(within(oldest).getByRole('button', { name: 'Restore' })).toBeEnabled();
 
     await user.click(within(oldest).getByRole('button', { name: 'Export' }));
     const result = parsePresetFile(await blob!.text());
@@ -74,10 +86,9 @@ describe('Snapshots', () => {
     await save();
     await saved();
     await edit(3);
-    experimentalOn();
 
     const dialog = await openList();
-    await user.click(await within(dialog).findByRole('button', { name: 'Restore EXP' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Restore' }));
     const guard = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     await user.click(within(guard).getByRole('button', { name: 'Discard' }));
 
@@ -109,7 +120,7 @@ describe('Snapshots', () => {
     await edit(200);
     vi.spyOn(session, 'storedSettings').mockReturnValue(null);
 
-    await user.click(screen.getByRole('button', { name: /02 Edge of Breakup/ }));
+    await user.click(screen.getByRole('button', { name: /^02 Edge of Breakup/ }));
 
     const guard = await screen.findByRole('dialog', { name: 'Unsaved Changes' });
     expect(guard).toHaveTextContent('No Snapshot can be taken');
@@ -135,7 +146,6 @@ describe('Snapshots of Stored Settings that are not all read', () => {
   it('waits at Save, then names what is missing and saves if asked to', async () => {
     const { session, user, save, edit, saved, openList, givenUp } = await reloadedWithoutCab();
     await edit(200);
-    experimentalOn();
 
     await save();
     expect(await screen.findByRole('dialog', { name: 'Save' })).toHaveTextContent('Still reading');
@@ -149,7 +159,7 @@ describe('Snapshots of Stored Settings that are not all read', () => {
     const list = await openList();
     const entry = await within(list).findByRole('listitem');
     expect(entry).toHaveTextContent('Lacks the settings of Cab/IR');
-    await user.click(within(entry).getByRole('button', { name: 'Restore EXP' }));
+    await user.click(within(entry).getByRole('button', { name: 'Restore' }));
     const told = await screen.findByRole(
       'dialog',
       { name: 'Restored “Glass Clean”' },
@@ -193,7 +203,6 @@ describe('Snapshots of Stored Settings that are not all read', () => {
   }, 30_000);
 
   it('names what is missing in the guard and before a Delete', async () => {
-    experimentalOn();
     const { session, user, edit, givenUp } = await reloadedWithoutCab();
     await edit(200);
 

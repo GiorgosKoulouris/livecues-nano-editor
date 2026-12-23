@@ -363,6 +363,19 @@ describe('writes', () => {
     expect(state().loadedPreset).toMatchObject({ amp: { gain } });
     expect(state().unsavedChanges).toBe(false);
   });
+
+  it('follows the pedal to the assigned Preset when the loaded one is on no Footswitch Slot', async () => {
+    const { session, state } = await connectedDemo();
+    // Preset 1 is loaded, and leaves A1.
+    session.perform({ type: 'assignFootswitch', slot: 'a1', index: 9 });
+    await settle();
+    expect(state().loadedPreset?.index).toBe(9);
+    // On A1 now, it stays.
+    session.perform({ type: 'assignFootswitch', slot: 'b2', index: 10 });
+    await settle();
+    expect(state().loadedPreset?.index).toBe(9);
+    expect(state().footswitches).toEqual({ a1: 9, b1: 1, a2: 2, b2: 10 });
+  });
 });
 
 describe('pedal-side changes', () => {

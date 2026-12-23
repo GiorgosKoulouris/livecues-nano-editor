@@ -46,3 +46,27 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  release:
+    # The README badge and the Releases page read the GitHub release, not the tag.
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create the release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists."
+            exit 0
+          fi
+          if sh scripts/changelog-section.sh "${TAG#v}" > "$RUNNER_TEMP/notes.md"; then
+            gh release create "$TAG" --verify-tag --title "LiveCues NanoEditor ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            echo "::warning file=CHANGELOG.md::No changelog section for ${TAG#v}."
+            gh release create "$TAG" --verify-tag --title "LiveCues NanoEditor ${TAG#v}" --generate-notes
+          fi

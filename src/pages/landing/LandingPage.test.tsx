@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { withExperimental } from '../editor/experimental.fixtures';
 import { Landing, LandingPage } from './LandingPage';
 
 const link = (name: string) => screen.getByRole('link', { name });
@@ -96,13 +97,9 @@ describe('LandingPage', () => {
     },
   );
 
-  it('notes the Experimental Actions below the keys, linked to their Help section', () => {
-    render(<LandingPage situation="ready" />);
-    const note = screen.getByText(/in beta, still under development/);
-    expect(link('Open Editor').compareDocumentPosition(note)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(link('About Experimental Actions')).toHaveAttribute('href', '/help/#experimental');
+  it('says nothing of Experimental Actions while there are none', () => {
+    const { container } = render(<LandingPage situation="ready" />);
+    expect(container).not.toHaveTextContent(/experimental|beta/i);
   });
 
   it('warns, informs and disclaims', () => {
@@ -203,5 +200,18 @@ describe('Landing', () => {
     stubWindow(1280, undefined);
     render(<Landing />);
     expect(screen.getByText('Unsupported browser')).toBeInTheDocument();
+  });
+});
+
+describe('LandingPage while actions are experimental', () => {
+  withExperimental('swap');
+
+  it('notes the Experimental Actions below the keys, linked to their Help section', () => {
+    render(<LandingPage situation="ready" />);
+    const note = screen.getByText(/in beta, still under development/);
+    expect(link('Open Editor').compareDocumentPosition(note)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(link('About Experimental Actions')).toHaveAttribute('href', '/help/#experimental');
   });
 });

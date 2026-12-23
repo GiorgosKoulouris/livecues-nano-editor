@@ -4,6 +4,15 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- Copy, Move, Swap, Delete, Footswitch Slot assignment, Preset File import and Snapshot restore are no longer Experimental Actions: they were tested on a Nano Cortex with firmware 2.3.0 and are always available. With none left, the “Experimental actions” switch and the texts about it are gone.
+- Help says that assigning a Footswitch Slot can load the assigned Preset: the pedal does so when the Loaded Preset is then on no Footswitch Slot. The Demo Device now does the same.
+
+### Fixed
+
+- The question before a Cab Slot's mic is changed, and Help, no longer say that this changes every Preset that uses the slot. On firmware 2.3.0 other Presets were seen to keep the mic they had.
+
 ## [0.1.0] - 2026-12-06
 
 ### Changed

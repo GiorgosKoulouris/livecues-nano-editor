@@ -306,7 +306,11 @@ export class DemoPedal {
         const index = given[key] ?? 0;
         if (index !== -1) this.footswitches[key] = index;
       }
-      this.load(this.index);
+      // Seen on 2.3.0: a Loaded Preset that is on no Footswitch Slot gives way to the
+      // one assigned.
+      const held = FOOTSWITCHES.some((key) => this.footswitches[key] === this.index);
+      const assigned = FOOTSWITCHES.map((key) => given[key] ?? 0).find((index) => index !== -1);
+      this.load(held || assigned === undefined ? this.index : assigned);
       this.sendDirty();
       this.send(T.BypassControl, { event: 1 });
     } else {

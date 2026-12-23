@@ -125,12 +125,6 @@ for (const [situation, width, bluetooth] of [
   });
 }
 
-test('leads to what Help says on Experimental Actions', async ({ page }) => {
-  await page.goto('./');
-  await link(page, 'About Experimental Actions').click();
-  await expect(page.getByRole('heading', { name: 'Experimental Actions' })).toBeInViewport();
-});
-
 test('serves the third-party notices it links to', async ({ page, request }) => {
   await page.goto('./');
   const href = await link(page, 'Third-party notices').getAttribute('href');
@@ -152,7 +146,7 @@ test('rings text links outside their letters, and keys inside their face', async
     return target.evaluate((el) => getComputedStyle(el).outlineOffset);
   };
   expect(await offset('Open Editor')).toBe('-4px');
-  expect(await offset('About Experimental Actions')).toBe('2px');
+  expect(await offset('Third-party notices')).toBe('2px');
 });
 
 test('makes no external request until a link is clicked', async ({ page, context, baseURL }) => {

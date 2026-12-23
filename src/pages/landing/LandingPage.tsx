@@ -4,6 +4,7 @@ import { classNames } from '../../ui/classNames';
 import keys from '../../ui/Key.module.css';
 import { Lockup } from '../../ui/Lockup';
 import { StateChip } from '../../ui/StateChip';
+import { experimental } from '../editor/experimental';
 import { UpdateNotice } from '../UpdateNotice';
 import { Version } from '../Version';
 import styles from './Landing.module.css';
@@ -176,10 +177,12 @@ export function LandingPage({ situation }: LandingPageProps) {
           )}
         </div>
         <div className={styles.zone}>
-          <p className={styles.text}>
-            {t('landing.experimental')}{' '}
-            <a href={`${base}help/#experimental`}>{t('landing.experimental.help')}</a>
-          </p>
+          {experimental.size > 0 && (
+            <p className={styles.text}>
+              {t('landing.experimental')}{' '}
+              <a href={`${base}help/#experimental`}>{t('landing.experimental.help')}</a>
+            </p>
+          )}
           <p className={styles.text}>{t('landing.privacy')}</p>
           <Credits />
           <p className={styles.text}>

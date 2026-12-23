@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DemoDevice } from '../../demo/device';
 import { Session } from '../../session';
 import { EditorPage } from './EditorPage';
+import { withExperimental } from './experimental.fixtures';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -37,7 +38,16 @@ async function isOn(user: User) {
 const answer = (user: User, name: 'Turn on' | 'Cancel') =>
   user.click(screen.getByRole('button', { name }));
 
+it('is left out while no action is experimental', async () => {
+  const user = visit();
+  await openMenu(user);
+  expect(screen.getByRole('menuitem', { name: 'Copy log' })).toBeInTheDocument();
+  expect(screen.queryByRole('menuitemcheckbox')).not.toBeInTheDocument();
+});
+
 describe('Experimental actions switch', () => {
+  withExperimental('swap');
+
   it('is off by default', async () => {
     const user = visit();
     expect(await isOn(user)).toBe(false);

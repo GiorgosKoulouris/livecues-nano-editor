@@ -90,7 +90,7 @@ describe('Amp', () => {
 
   it('takes no edits while another Preset loads', async () => {
     const { session } = await open('Amp');
-    fireEvent.click(screen.getByRole('button', { name: /02 Edge of Breakup/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^02 Edge of Breakup/ }));
     expect(knob('Gain')).toHaveAttribute('aria-disabled', 'true');
     await vi.waitFor(() => expect(session.store.getState().loadingPreset).toBeNull(), {
       timeout: 3000,

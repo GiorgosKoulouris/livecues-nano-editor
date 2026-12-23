@@ -5,12 +5,17 @@ import { t } from '../../strings';
 import { Dialog } from '../../ui/Dialog';
 import { Key } from '../../ui/Key';
 import styles from './Editor.module.css';
-import { useExperimentalChoice } from './experimental';
+import { experimental, useExperimentalChoice } from './experimental';
 
-/** `item` goes in the menu; `dialog` outside it, as the menu closes on a choice. */
+/**
+ * `item` goes in the menu; `dialog` outside it, as the menu closes on a choice. Both
+ * are `null` while no action is experimental.
+ */
 export function useExperimentalSwitch() {
   const { on, confirmed, set } = useExperimentalChoice();
   const [asking, setAsking] = useState(false);
+
+  if (experimental.size === 0) return { item: null, dialog: null };
 
   const item = (
     <Menu.CheckboxItem

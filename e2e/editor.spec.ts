@@ -22,7 +22,7 @@ async function openDemo(page: Page) {
   await stubBluetooth(page, true);
   await page.goto('editor/');
   await page.getByRole('button', { name: 'Try the Demo' }).click();
-  await expect(presets(page).getByRole('button')).toHaveCount(64);
+  await expect(presets(page).getByRole('listitem')).toHaveCount(64);
   await expect(page.getByRole('list', { name: 'Signal Chain' })).toBeVisible();
 }
 
@@ -258,7 +258,7 @@ test('explains an unsupported browser and offers the demo', async ({ page }) => 
   await expectNoAxeViolations(page);
 
   await page.getByRole('button', { name: 'Try the Demo' }).click();
-  await expect(presets(page).getByRole('button')).toHaveCount(64);
+  await expect(presets(page).getByRole('listitem')).toHaveCount(64);
 });
 
 test.describe('on an untested firmware', () => {
@@ -273,32 +273,6 @@ test.describe('on an untested firmware', () => {
     await expect(page.locator('ol[aria-label="Signal Chain"] li')).toHaveCount(9);
     await matches(page, 'untested-firmware.png');
   });
-});
-
-test('warns before experimental actions are first turned on', async ({ page }) => {
-  await openDemo(page);
-  const menu = page.getByRole('button', { name: 'Menu' });
-  const item = page.getByRole('menuitemcheckbox', { name: 'Experimental actions' });
-
-  // By keyboard throughout.
-  await menu.press('Enter');
-  await expect(page.getByRole('menuitem', { name: 'Report a problem' })).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Copy log' })).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await expect(item).toBeFocused();
-  await expect(item).toHaveAttribute('aria-checked', 'false');
-  await expectNoAxeViolations(page, { include: '[role="menu"]' });
-  await item.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Turn on experimental actions?' });
-  await expect(dialog).toBeVisible();
-  await matches(page, 'experimental.png');
-
-  await dialog.getByRole('button', { name: 'Turn on' }).press('Enter');
-  await expect(dialog).toBeHidden();
-  await page.reload();
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(item).toHaveAttribute('aria-checked', 'true');
 });
 
 test('shows the log for a problem report', async ({ page }) => {
@@ -327,17 +301,13 @@ test('keeps a Snapshot of a Save, and restores it', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(row(page, /01 Glass Clean/)).not.toContainText('*');
 
-  const menu = page.getByRole('button', { name: 'Menu' });
-  await menu.click();
-  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
-  await page.getByRole('button', { name: 'Turn on' }).click();
-  await menu.click();
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('menuitem', { name: 'Snapshots' }).click();
   const list = page.getByRole('dialog', { name: 'Snapshots' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await matches(page, 'snapshots.png');
 
-  await list.getByRole('button', { name: 'Restore EXP' }).click();
+  await list.getByRole('button', { name: 'Restore' }).click();
   const summary = page.getByRole('dialog', { name: 'Restored “Glass Clean”' });
   await summary.getByRole('button', { name: 'Close' }).click();
   await expect(row(page, /01 Glass Clean Unsaved Changes/)).toContainText('*');
@@ -346,11 +316,6 @@ test('keeps a Snapshot of a Save, and restores it', async ({ page }) => {
 
 test('exports a Preset File and imports it again', async ({ page }) => {
   await openDemo(page);
-  const menu = page.getByRole('button', { name: 'Menu' });
-  await menu.click();
-  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
-  await page.getByRole('button', { name: 'Turn on' }).click();
-
   await page.getByRole('button', { name: 'Export' }).click();
   const prompt = page.getByRole('dialog', { name: /Briefly switch on \d FX Blocks/ });
   await expect(prompt).toBeVisible();
@@ -364,7 +329,7 @@ test('exports a Preset File and imports it again', async ({ page }) => {
   // The off blocks left Unsaved Changes, so the guard comes first.
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Import EXP' }).click();
+  await page.getByRole('button', { name: 'Import' }).click();
   await (await chooser).setFiles(await file.path());
   const guard = page.getByRole('dialog', { name: 'Unsaved Changes' });
   await guard.getByRole('button', { name: 'Discard' }).click();
@@ -378,10 +343,6 @@ test('exports a Preset File and imports it again', async ({ page }) => {
 
 test('Moves a dragged Preset, and offers the others in a row menu', async ({ page }) => {
   await openDemo(page);
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
-  await page.getByRole('button', { name: 'Turn on' }).click();
-
   await row(page, /^01 Glass Clean/).dragTo(row(page, /^03 Brit Crunch/));
   await expect(row(page, /^03 Glass Clean/)).toHaveAttribute('aria-current', 'true');
   await expect(row(page, /^02 Brit Crunch/)).toBeVisible();
@@ -393,16 +354,13 @@ test('Moves a dragged Preset, and offers the others in a row menu', async ({ pag
   await expect(page).toHaveScreenshot('row-menu.png', { mask: [page.getByTestId('version')] });
   await expectNoAxeViolations(page, { include: '[role="menu"]' });
 
-  await page.getByRole('menuitem', { name: 'Copy current sound here EXP' }).click();
+  await page.getByRole('menuitem', { name: 'Copy current sound here' }).click();
   await expect(page.getByRole('dialog', { name: 'Copy to slot 02?' })).toBeVisible();
   await expectNoAxeViolations(page);
 });
 
 test('assigns a Preset to a Footswitch Slot', async ({ page }) => {
   await openDemo(page);
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('menuitemcheckbox', { name: 'Experimental actions' }).click();
-  await page.getByRole('button', { name: 'Turn on' }).click();
   const strip = page.getByRole('region', { name: 'Footswitches' });
 
   await strip.getByRole('button', { name: /^B2 / }).click();
@@ -411,7 +369,7 @@ test('assigns a Preset to a Footswitch Slot', async ({ page }) => {
   await page.getByRole('option', { name: /^05 / }).click();
   await matches(page, 'footswitch.png');
 
-  await dialog.getByRole('button', { name: 'Assign EXP' }).click();
+  await dialog.getByRole('button', { name: 'Assign' }).click();
   await expect(strip.getByRole('button', { name: /^B2 05 / })).toBeVisible();
 });
 
@@ -472,7 +430,7 @@ test('Sizes the Preset sidebar to the window, and cuts a long name short', async
   await name.evaluate((el) => (el.textContent = 'W'.repeat(64)));
   expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await name.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
-  await expect(presets(page).locator('li').first().getByRole('button')).toHaveAttribute(
+  await expect(presets(page).locator('li').first().getByRole('button').first()).toHaveAttribute(
     'title',
     'Glass Clean',
   );
